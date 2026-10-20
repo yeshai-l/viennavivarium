@@ -634,6 +634,7 @@ def gen_data_downloads():
                              files=files, feature=feature))
 
     # 1. Discover: where every paper stands today
+    csumm = ld("citation_summaries.json", {})
     disc = []
     for c in sorted(catalog, key=lambda c: c["id"]):
         pid = c["id"]
@@ -652,6 +653,7 @@ def gen_data_downloads():
                                 up_to_1945_by_corpus_authors=k.get("to1945_self", 0),
                                 from_1946_to_1989=k.get("mid", 0), since_1990_science=k.get("modern_sci", 0),
                                 since_1990_history=k.get("modern_hist", 0)),
+                 how_it_is_cited=csumm.get(str(pid), ""),
                  context_note=(SENS.get(str(pid)) or {}).get("category", ""), links=links(pid))
         disc.append(r)
     emit("discover", "Discover: where every paper stands today", "papers",
@@ -667,6 +669,7 @@ def gen_data_downloads():
           "basis / confidence": "What the assessment rests on, and how confident it is",
           "use_today / use_note": "How current research uses the paper (see categories.use_today)",
           "citations": "Citing works in OpenAlex by era; up_to_1945_by_corpus_authors counts works by authors who also published in the corpus",
+          "how_it_is_cited": "How the citing works use the paper, where this has been written (%d papers)" % len(csumm),
           "programme": "The research programme the paper belongs to on the guided tour",
           "context_note": "Category of the context note shown before the paper, if any",
           "links": "Reading page, English PDF, German original, dossier and DOI"},
