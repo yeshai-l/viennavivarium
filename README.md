@@ -14,7 +14,7 @@ On every push to `main`, `.github/workflows/deploy.yml`:
 1. installs Python + pandoc + WeasyPrint,
 2. runs `build_site.py` (cleans the data → `vivarium_site/data/`),
 3. runs `make_pdfs.py` (typesets every translation as an English PDF → `vivarium_site/pdf/`, each figure placed at its caption in the text, as in the original),
-4. runs `gen_site.py` with `FULL_PDFS=1` (renders all pages, copies figures and **all 175 German PDFs**),
+4. runs `gen_site.py` with `FULL_PDFS=1` (renders all pages, copies figures and **all 175 German PDFs**, and writes every dataset as JSON and CSV, plus one zip of all the JSON, to `vivarium_site/downloads/` for the Downloads page),
 5. publishes `vivarium_site/` to GitHub Pages.
 
 You never edit the website directly and never commit it — it is rebuilt from source each time.
@@ -45,7 +45,7 @@ python -m http.server -d vivarium_site 8000   # http://localhost:8000
 |---|---|
 | `build_site.py` | Cleans + joins the corpus/legacy data → `vivarium_site/data/*.json` |
 | `make_pdfs.py` | Typesets each translation as an English PDF, with every figure where the original prints it |
-| `gen_site.py` | Generates all HTML/CSS/JS, copies figures and PDFs |
+| `gen_site.py` | Generates all HTML/CSS/JS, copies figures and PDFs, writes the datasets in `downloads/` |
 | `BVA Corpus Analysis.xlsx` | Master corpus metadata (175 papers) |
 | `legacy_data/` | Per-paper legacy profiles + citing/parallel works |
 | `translations_full/` | The English translation Markdown + `figures/` + source metadata |

@@ -146,7 +146,7 @@ STATS = dict(papers=len(catalog), trans=len(translations),
 NAV = [("index.html", "Home"), ("tour.html", "Tour"), ("catalog.html", "Catalog"),
        ("translations.html", "Translations"),
        ("rediscovery.html", "Discover"), ("authors.html", "Authors"),
-       ("analytics.html", "Analytics"), ("about.html", "About")]
+       ("analytics.html", "Analytics"), ("download.html", "Downloads"), ("about.html", "About")]
 
 # ---------------------------------------------------------------- shell
 SITE_URL = "https://eran11234.github.io/viennavivarium/"
@@ -183,7 +183,7 @@ DOWNLOADS = [
          name="Complete offline site",
          lede="The whole website, working without an internet connection.",
          what=["All 175 English translations, with their figures",
-               "Every translation as a print-ready English PDF, figures in place",
+               "Every translation as an English PDF, figures in place",
                "All 175 German originals as PDFs",
                "The catalog, the guided tour, Discover and a dossier for every paper",
                "497 figure and plate scans"],
@@ -194,7 +194,7 @@ DOWNLOADS = [
          name="Research bundle",
          lede="Every text and every data file, without the scans.",
          what=["All 175 translations as Markdown",
-               "<code>catalog.csv</code> — one row per paper: where it stands, how it is cited today, citations by era, links",
+               "<code>catalog.csv</code>, one row per paper: where it stands, how it is cited today, citations by era, links",
                "The full working data: assessments, citations, methodology, biographies",
                "The original corpus spreadsheet"],
          how="Unzip and start with <code>catalog.csv</code>, or point a script at the folder.",
@@ -241,12 +241,13 @@ def page(path, title, active, body, prefix="", head="", foot="", desc=None):
 <header class="site"><div class="wrap nav">
 <a class="brand" href="{prefix}index.html"><span class="b1">Vienna Vivarium</span><span class="b2">the BVA corpus in English</span></a>
 <nav>{nav}</nav><a class="getinv" href="{prefix}contribute.html"><span class="gi-dot"></span>Get involved</a></div></header>
+<script>(function(){{var n=document.querySelector("header.site nav"),a=n&&n.querySelector("a.on");if(a&&n.scrollWidth>n.clientWidth)n.scrollLeft+=a.getBoundingClientRect().left-n.getBoundingClientRect().left-(n.clientWidth-a.offsetWidth)/2;}})();</script>
 <main class="wrap">{body}</main>
 <footer class="site"><div class="wrap">
 <p>Biologische Versuchsanstalt (the “Vivarium”), Vienna · {STATS['papers']} papers, {STATS['y0']}–{STATS['y1']} · {STATS['trans']} English translations.</p>
 <p class="muted">An orientation platform for researchers. Translations and corpus analysis are scholarly working documents; cite the original alongside the translation. Corrections, collaborations and contributions are welcome — <a href="{prefix}contribute.html">get involved</a>.</p>
 <p class="disclaimer"><b>Please note.</b> These papers are historical documents, reproduced for study, not as endorsements, and we are not responsible for their content. Some data may be wrong or harmful: early twentieth-century science sometimes used methods and arguments that would be considered unscientific or harmful today. The translations and assessments on this site may also contain errors.</p>
-<p class="fdl"><a class="dlbtn" href="{prefix}download.html"><span class="dlarrow">&darr;</span> Download the whole corpus<small>translations, German originals and all the data — {SNAPSHOT_DATE}</small></a></p>
+<p class="fdl"><a class="dlbtn" href="{prefix}download.html"><span class="dlarrow">&darr;</span> Download the data and the corpus<small>every dataset as JSON or CSV, the translations and the German originals · {SNAPSHOT_DATE}</small></a></p>
 </div></footer>{foot}</body></html>"""
     with open(os.path.join(SITE, path), "w", encoding="utf-8") as f:
         f.write(doc)
@@ -351,6 +352,7 @@ def gen_catalog():
     body = """
 <h1>Catalog</h1>
 <p class="lede">All papers in the corpus. Search and filter; <strong>click any row to open the paper’s dossier</strong> — where its claim stands, and every work that cites it — or use the Read column to open the translation or the German original.</p>
+<p class="dsdl"><a href="download.html#catalog">&darr; Download the catalog (JSON, CSV)</a></p>
 <section class="stlegend">
   <p><b>Where it stands</b> is each paper’s assessment against later work (September 2026, one paper at a time; see <a href="rediscovery.html#how">Discover</a>):
   <span class="stc stc-established">Established</span> <span class="stc stc-consistent">Consistent</span> <span class="stc stc-revised">Revised</span>
@@ -537,9 +539,403 @@ f.addEventListener('submit',function(e){e.preventDefault();err.style.display='no
     print("contribute.html:", "Formspree endpoint set" if FORM_ENDPOINT else "no endpoint yet — mailto fallback")
 
 
+# ---------------------------------------------------------------- data downloads
+# Every dataset behind the site, rebuilt into vivarium_site/downloads/ on every build so that the
+# files always match the live pages: JSON for everything, CSV for the tables, one zip of all the JSON.
+DL_DIR = os.path.join(SITE, "downloads")
+DL_ZIP = "viennavivarium-data-json.zip"
+REPO_BLOB = "https://github.com/eran11234/viennavivarium/blob/main/translations_full/"
+DL_NOTE = ("Vienna Vivarium in English (" + SITE_URL + "). Built from the live site; files are rebuilt "
+           "whenever the site changes. The translations and the analysis are this project’s own work and no "
+           "reuse licence has been set yet: get in touch before redistributing or republishing. Cite the "
+           "original publications alongside the translations and assessments.")
+
+
+def _dl_size(path):
+    b = os.path.getsize(path)
+    return ("%.0f KB" % (b / 1e3)) if b < 1e6 else ("%.1f MB" % (b / 1e6))
+
+
+def _flat(rec, prefix=""):
+    """One CSV row from a nested record: dicts become prefixed columns, lists are joined with '; '."""
+    out = {}
+    for k, v in rec.items():
+        key = prefix + k
+        if isinstance(v, dict):
+            out.update(_flat(v, key + "_"))
+        elif isinstance(v, list):
+            out[key] = "; ".join(str(x) for x in v)
+        else:
+            out[key] = "" if v is None else v
+    return out
+
+
+def _md_plain(s):
+    s = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", s)
+    s = re.sub(r"[*_`>#]+", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def gen_data_downloads():
+    """Write downloads/*.json (+ .csv for tables), downloads/index.json and the all-data zip.
+    Returns the dataset list the Downloads page renders."""
+    import csv, zipfile
+    os.makedirs(DL_DIR, exist_ok=True)
+    built = _time.strftime("%Y-%m-%d")
+    cat_by_id = {c["id"]: c for c in catalog}
+    tr_by_id = {t["id"]: t for t in translations}
+    prog_of, progs = programme_map()
+    prog_title = dict(progs)
+
+    def ld(name, default):
+        p = os.path.join(ROOT, "legacy_data", name)
+        return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else default
+
+    def links(pid):
+        c, t = cat_by_id.get(pid, {}), tr_by_id.get(pid)
+        return dict(
+            reading_page=(SITE_URL + "papers/%s.html" % t["page_slug"]) if t else "",
+            english_pdf=(SITE_URL + "pdf/%s.pdf" % t["page_slug"])
+                        if t and os.path.exists(os.path.join(SITE, "pdf", t["page_slug"] + ".pdf")) else "",
+            german_pdf=(SITE_URL + "pdfs/" + c["pdf"]) if c.get("pdf") else "",
+            dossier=(SITE_URL + "dossier/%d.html" % pid) if pid in ASSESS else "",
+            doi=("https://doi.org/" + c["doi"]) if c.get("doi") else "")
+
+    def head(pid):
+        c = cat_by_id.get(pid, {})
+        return dict(id=pid, year=c.get("year"), author=c.get("author_full") or c.get("author") or "",
+                    title_en=c.get("title_en") or "", title_de=c.get("title") or "")
+
+    datasets = []
+
+    def emit(key, name, unit, about, fields, records, csv_rows=None, extra=None, feature=False):
+        doc = dict(dataset=name, description=about, source=SITE_URL + "download.html#" + key, built=built,
+                   note=DL_NOTE, fields=fields)
+        doc.update(extra or {})
+        doc["records"] = len(records)
+        doc["data"] = records
+        jp = os.path.join(DL_DIR, key + ".json")
+        with open(jp, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, ensure_ascii=False, indent=1)
+        files = [("JSON", key + ".json", _dl_size(jp))]
+        if csv_rows:
+            cp = os.path.join(DL_DIR, key + ".csv")
+            cols = []
+            for r in csv_rows:
+                for k in r:
+                    if k not in cols:
+                        cols.append(k)
+            with open(cp, "w", newline="", encoding="utf-8-sig") as fh:
+                w = csv.DictWriter(fh, fieldnames=cols)
+                w.writeheader()
+                w.writerows(csv_rows)
+            files.append(("CSV", key + ".csv", _dl_size(cp)))
+        datasets.append(dict(key=key, name=name, unit=unit, about=about, fields=fields, n=len(records),
+                             files=files, feature=feature))
+
+    # 1. Discover: where every paper stands today
+    disc = []
+    for c in sorted(catalog, key=lambda c: c["id"]):
+        pid = c["id"]
+        a = ASSESS.get(pid)
+        if not a:
+            continue
+        k = a.get("cites") or {}
+        r = head(pid)
+        r.update(organism=c.get("organism") or "", programme=prog_title.get(prog_of.get(pid), ""),
+                 standing=a["standing"], standing_label=ST_LABEL[a["standing"]],
+                 verdict=a.get("verdict", ""), why=a.get("why", ""),
+                 open_question=a.get("open") or "", how_to_test=a.get("test") or "",
+                 offers=a.get("offers") or [], basis=a.get("basis") or [], confidence=a.get("confidence", ""),
+                 use_today=a["use"], use_today_label=USE_LABEL[a["use"]], use_note=a.get("use_note", ""),
+                 citations=dict(total=k.get("total", 0), up_to_1945=k.get("to1945", 0),
+                                up_to_1945_by_corpus_authors=k.get("to1945_self", 0),
+                                from_1946_to_1989=k.get("mid", 0), since_1990_science=k.get("modern_sci", 0),
+                                since_1990_history=k.get("modern_hist", 0)),
+                 context_note=(SENS.get(str(pid)) or {}).get("category", ""), links=links(pid))
+        disc.append(r)
+    emit("discover", "Discover: where every paper stands today", "papers",
+         "The assessments behind the Discover page and the dossiers. For each paper: where its own claim stands "
+         "today, a short verdict and the reasons, any open question and how it could be tested, what the paper "
+         "still offers a researcher, how current research uses it, and how often it has been cited in each era "
+         "(OpenAlex). Written in September 2026 from each paper’s full translation, every work that cites it and "
+         "a search of the related modern literature, under one rubric.",
+         {"standing": "Where the paper’s own claim stands (see categories.standing)",
+          "verdict / why": "Short verdict and the reasoning behind it",
+          "open_question / how_to_test": "A specific point later work never settled, and a design that could settle it",
+          "offers": "What the paper offers a researcher now (see categories.offers)",
+          "basis / confidence": "What the assessment rests on, and how confident it is",
+          "use_today / use_note": "How current research uses the paper (see categories.use_today)",
+          "citations": "Citing works in OpenAlex by era; up_to_1945_by_corpus_authors counts works by authors who also published in the corpus",
+          "programme": "The research programme the paper belongs to on the guided tour",
+          "context_note": "Category of the context note shown before the paper, if any",
+          "links": "Reading page, English PDF, German original, dossier and DOI"},
+         disc, csv_rows=[_flat(r) for r in disc], feature=True,
+         extra=dict(categories=dict(
+             standing=[dict(key=k, label=l, definition=d) for k, l, _, d in STANDING],
+             use_today=[dict(key=k, label=l, definition=d) for k, l, d in USE],
+             offers=[dict(key=k, label=l) for k, l in OFFERS])))
+
+    # 2. Catalog: all 175 papers
+    auto = ld("methodology_auto.json", {})
+    full = ld("methodology.json", {})
+    cat = []
+    for c in sorted(catalog, key=lambda c: c["id"]):
+        pid = c["id"]
+        r = head(pid)
+        t = tr_by_id.get(pid) or {}
+        meth = (full.get(str(pid)) or {}).get("method") or (auto.get(str(pid)) or {}).get("cluster", "")
+        r.update(author_short=c.get("author") or "", journal=t.get("journal") or "", doi=c.get("doi") or "",
+                 organism=c.get("organism") or "", genus=c.get("genus") or "", modern_name=c.get("modern") or "",
+                 taxon=c.get("taxon") or "", phenomena=c.get("phenomena") or [], method=meth,
+                 openalex_citations=c.get("citations") or 0, translated=bool(t), links=links(pid))
+        cat.append(r)
+    emit("catalog", "Catalog of the 175 papers", "papers",
+         "Bibliographic record of every paper in the corpus: authors, year, German and English titles, journal, DOI, "
+         "organism and taxon, the phenomena it studies, its experimental method, its citation count in OpenAlex, "
+         "and links to the translation, the PDFs and the dossier.",
+         {"author / author_short": "Full author name(s), and the short form used in the catalog",
+          "title_de / title_en": "Original German title and English title",
+          "journal / doi": "Where it was published",
+          "organism / genus / modern_name / taxon": "The animal studied, with its modern genus name",
+          "phenomena": "Phenomena tags used by the catalog filters",
+          "method": "Experimental method cluster",
+          "openalex_citations": "Number of citing works in OpenAlex",
+          "links": "Reading page, English PDF, German original, dossier and DOI"},
+         cat, csv_rows=[_flat(r) for r in cat])
+
+    # 3. Citations: every work that cites a paper
+    enr = ld("citations_enriched.json", {})
+    notes = ld("citation_notes.json", {})
+    verified = set(ld("citation_verified.json", []))
+    etitles = ld("citation_titles.json", {})
+    cits = []
+    for pid_s in sorted(enr, key=lambda s: int(s)):
+        pid = int(pid_s)
+        for w in enr[pid_s]["works"]:
+            nk = "%d:%s" % (pid, w["oa_id"])
+            tp = w.get("topic") or {}
+            cits.append(dict(cited_id=pid, cited_author=cat_by_id.get(pid, {}).get("author_full") or "",
+                             cited_year=cat_by_id.get(pid, {}).get("year"),
+                             openalex_id=w["oa_id"], doi=w.get("doi") or "", title=w.get("title") or "",
+                             title_en=etitles.get(w["oa_id"], ""), year=w.get("year"),
+                             authors=w.get("authors") or [], type=w.get("type") or "",
+                             field=tp.get("field", ""), subfield=tp.get("subfield", ""), topic=tp.get("name", ""),
+                             citing_work_citations=w.get("cited_by_count") or 0,
+                             history_of_science=bool(w.get("historiographic")),
+                             species_match=w.get("species_match") or "",
+                             note=notes.get(nk, ""), note_checked_against_text=nk in verified))
+    emit("citations", "Every work that cites a paper", "citing works",
+         "The citation record from OpenAlex: each work that cites a paper in the corpus, with its year, authors, "
+         "field and type, whether it is history of science, how closely its organism matches, and, where written, "
+         "a note on how it uses the paper (153 of the notes were checked against the citing text).",
+         {"cited_id / cited_author / cited_year": "The corpus paper that is cited",
+          "openalex_id / doi / title / title_en": "The citing work (title_en: English rendering of a title in another language)",
+          "year / authors / type": "Year, authors and type of the citing work",
+          "field / subfield / topic": "OpenAlex topic classification",
+          "citing_work_citations": "How often the citing work is itself cited",
+          "history_of_science": "True if the citing work is history of science",
+          "species_match": "How closely the citing work’s organism matches the paper’s",
+          "note / note_checked_against_text": "How the citing work uses the paper, and whether the note was checked against its text"},
+         cits, csv_rows=[_flat(r) for r in cits])
+
+    # 4. Related modern literature (Consensus)
+    cons = ld("consensus_all.json", {})
+    rel, rel_rows = [], []
+    for pid_s in sorted(cons, key=lambda s: int(s)):
+        pid = int(pid_s)
+        if pid in DOSSIER_NO_TOPICAL:      # the search came back off the paper's subject; hidden on the dossier too
+            continue
+        v = cons[pid_s]
+        res = [{k: x.get(k) for k in ("title", "author", "n_authors", "year", "journal", "study_type",
+                                      "citations", "takeaway", "doi", "url")} for x in v.get("results", [])]
+        r = head(pid)
+        r.update(questions=[f.get("q", "") for f in v.get("facets", [])], results=res)
+        rel.append(r)
+        for x in res:
+            rel_rows.append(_flat(dict(paper_id=pid, **x)))
+    emit("related_literature", "Related modern literature", "papers",
+         "For each paper, the questions asked of the Consensus search engine (consensus.app, June 2026) and the "
+         "modern papers it returned on the same subject, each with the takeaway Consensus gives for it. These works do not "
+         "cite the corpus papers; they show what later research says on the subject. Papers whose search returned "
+         "results off their subject are left out, as on the dossiers.",
+         {"questions": "The questions put to the search engine for this paper",
+          "results": "Each modern paper: title, first author, number of authors, year, journal, study type, citations, takeaway, DOI and Consensus URL"},
+         rel, csv_rows=rel_rows)
+
+    # 5. Methodology
+    meth_recs = []
+    for c in sorted(catalog, key=lambda c: c["id"]):
+        pid = c["id"]
+        f = full.get(str(pid)) or {}
+        r = head(pid)
+        r.update(method=f.get("method") or (auto.get(str(pid)) or {}).get("cluster", ""),
+                 methods=f.get("methods") or (auto.get(str(pid)) or {}).get("tags", []),
+                 manipulation=f.get("manipulation", ""), design=f.get("design", ""), readout=f.get("readout", ""),
+                 quantification=f.get("quantification", ""), scale=f.get("scale", ""), n=f.get("n", ""),
+                 finding=f.get("finding", ""))
+        meth_recs.append(r)
+    emit("methodology", "How each experiment was done", "papers",
+         "A structured methodological record for every paper: the method cluster and techniques, what was "
+         "manipulated, the design, what was measured, how quantitative it is, at what scale, the sample, and "
+         "the main finding.",
+         {"method / methods": "Method cluster and the techniques used",
+          "manipulation / design / readout": "What was done, how the experiment was set up, and what was measured",
+          "quantification / scale / n": "Qualitative, semi-quantitative or quantitative; level of organisation; sample",
+          "finding": "The main finding"},
+         meth_recs, csv_rows=[_flat(r) for r in meth_recs])
+
+    # 6. People
+    A = ld("authors.json", {"people": []})
+    people = []
+    for p in A.get("people", []):
+        people.append(dict(key=p["key"], name=p["name"], years=p.get("years", ""), role=p.get("role", ""),
+                           bio=p.get("bio", ""), link=p.get("link", ""), papers=p.get("papers") or [],
+                           portrait=(SITE_URL + "assets/" + p["img"]) if p.get("img") else "",
+                           portrait_credit=p.get("img_credit", "")))
+    emit("people", "The people behind the papers", "people",
+         "Biographies of the founders, staff, visiting researchers and students who wrote the papers, with the "
+         "papers each wrote (catalog ids) and a portrait where one is free to use.",
+         {"key / name / years / role": "Identifier, name, life dates and role at the institute",
+          "bio": "Biography", "link": "Further reading", "papers": "Catalog ids of the papers they wrote",
+          "portrait / portrait_credit": "Portrait image and its credit, where available"},
+         people, csv_rows=[_flat(r) for r in people])
+
+    # 7. Translations: index and full text
+    tr_recs, tr_text = [], []
+    for t in sorted(translations, key=lambda t: t["id"]):
+        pid = t["id"]
+        r = head(pid)
+        r.update(journal=t.get("journal") or "", doi=t.get("doi") or "", words=t.get("words") or 0,
+                 figures=t.get("figs") or 0, trans_slug=t["trans_slug"], page_slug=t["page_slug"],
+                 links=dict(links(pid), markdown_source=REPO_BLOB + t["trans_slug"] + "_FULL.md"))
+        tr_recs.append(r)
+        mdp = os.path.join(TRANS, t["trans_slug"] + "_FULL.md")
+        if os.path.exists(mdp):
+            tt = head(pid)
+            tt.update(trans_slug=t["trans_slug"], markdown=open(mdp, encoding="utf-8").read())
+            tr_text.append(tt)
+    emit("translations", "Translations: index", "translations",
+         "One record per English translation: titles, author, year, journal, length in words, number of figures, "
+         "and links to the reading page, the English PDF, the German original and the Markdown source.",
+         {"words / figures": "Length of the translation and number of figure images",
+          "trans_slug / page_slug": "File and page identifiers",
+          "links": "Reading page, English PDF, German original, dossier, DOI and Markdown source"},
+         tr_recs, csv_rows=[_flat(r) for r in tr_recs])
+    emit("translations_fulltext", "Translations: full text", "translations",
+         "The complete text of all the English translations, as Markdown, one record per paper. Figures are "
+         "referenced by file name (see the figures dataset for their addresses).",
+         {"markdown": "Full text of the translation in Markdown"}, tr_text)
+
+    # 8. Figures
+    figs = []
+    try:
+        import make_pdfs as _mp
+    except Exception:
+        _mp = None
+    try:
+        from PIL import Image as _Img
+    except Exception:
+        _Img = None
+    for t in sorted(translations, key=lambda t: t["id"]):
+        mdp = os.path.join(TRANS, t["trans_slug"] + "_FULL.md")
+        if not os.path.exists(mdp):
+            continue
+        md = open(mdp, encoding="utf-8").read()
+        plan = []
+        if _mp:
+            try:
+                _, plan = _mp.place_figures(md)
+            except Exception:
+                plan = []
+        placed = {img for _, img, _, _, _ in plan}
+        rows = [(lab, img, how, _md_plain(anc)[:200]) for lab, img, how, _, anc in plan]
+        body = re.split(r"\n## Figures[ \t]*\n", md)[0]
+        for m in re.finditer(r"!\[([^\]]*)\]\((figures/[^)\s]+)\)", body):     # figures already set in the text
+            if m.group(2) not in placed:
+                rows.append((m.group(1), m.group(2), "inline", ""))
+        for lab, img, how, anc in rows:
+            w = h = None
+            src = os.path.join(TRANS, img)
+            if _Img and os.path.exists(src):
+                try:
+                    w, h = _Img.open(src).size
+                except Exception:
+                    pass
+            figs.append(dict(paper_id=t["id"], label=lab, file=img.split("/", 1)[-1], url=SITE_URL + img,
+                             width_px=w, height_px=h, placement=how, printed_at=anc))
+    emit("figures", "Figures and plates", "images",
+         "Every figure and plate image in the translations: the paper it belongs to, its label, its address, its "
+         "size, and where the English PDF prints it (at its caption, under its plate legend, after the first "
+         "paragraph that mentions it, or at the end).",
+         {"paper_id / label / file / url": "The paper, the figure label and the image address",
+          "width_px / height_px": "Image size; the scans are 300 dpi, so px / 300 gives inches as printed",
+          "placement / printed_at": "Where the English PDF places the image, and the caption or heading it sits at"},
+         figs, csv_rows=[_flat(r) for r in figs])
+
+    # 9. Guided tour
+    TT = ld("tour_tree.json", {})
+    names = {p["key"]: p["name"] for p in A.get("people", [])}
+    tour = []
+    for P in TT.get("programmes", []):
+        pids = sorted(pid for pid, pr in prog_of.items() if pr == P["id"])
+        tour.append(dict(id=P["id"], title=P["title"], question=P.get("question", ""), intro=P.get("intro", ""),
+                         papers=pids,
+                         researchers=[dict(key=k, name=names.get(k, k), blurb=b)
+                                      for k, b in (TT.get("blurbs", {}).get(P["id"]) or {}).items()]))
+    emit("tour", "The guided tour", "programmes",
+         "The six research programmes of the guided tour, each with its question, introduction, the papers it "
+         "contains and short texts on its principal researchers.",
+         {"id / title / question / intro": "The programme", "papers": "Catalog ids of its papers",
+          "researchers": "Principal researchers in the programme, with a short text on each"},
+         tour, extra=dict(introduction=(TT.get("root") or {}).get("intro", "")))
+
+    # 10. Context notes
+    cn = []
+    for pid_s in sorted(SENS, key=lambda s: int(s)):
+        s = SENS[pid_s]
+        r = head(int(pid_s))
+        r.update(category=s.get("category", ""), severity=s.get("severity", ""), heading=s.get("heading", ""),
+                 summary=s.get("short", ""), paragraphs=s.get("paras") or [], shown_on=s.get("where") or [])
+        cn.append(r)
+    emit("context_notes", "Context notes", "papers",
+         "The notes shown before papers whose content needs framing: claims about sexual orientation, race or "
+         "disability, work on human subjects and human remains, a proposed human experiment, and one colleague’s health.",
+         {"category / severity": "What the note concerns, and how serious it is",
+          "heading / summary / paragraphs": "The note as shown", "shown_on": "Pages that show it"},
+         cn, csv_rows=[_flat(dict(r, paragraphs=" ".join(r["paragraphs"]))) for r in cn])
+
+    # index of the datasets, and one zip of all the JSON
+    index = dict(title="Vienna Vivarium in English: datasets", built=built, source=SITE_URL + "download.html",
+                 note=DL_NOTE,
+                 datasets=[dict(file=d["key"] + ".json", name=d["name"], description=d["about"], records=d["n"],
+                                csv=(d["key"] + ".csv") if len(d["files"]) > 1 else "") for d in datasets])
+    with open(os.path.join(DL_DIR, "index.json"), "w", encoding="utf-8") as fh:
+        json.dump(index, fh, ensure_ascii=False, indent=1)
+    readme = ["VIENNA VIVARIUM IN ENGLISH: ALL DATA (JSON)", "Built: " + built, "Live site: " + SITE_URL, "",
+              "Every dataset behind the site, one JSON file each. Each file carries a description, its fields,",
+              "the build date and the records under “data”. index.json lists them all.", ""]
+    for d in datasets:
+        readme += ["%s.json  (%d %s)" % (d["key"], d["n"], d["unit"]), "    " + d["name"]]
+        for f, desc in d["fields"].items():
+            readme.append("    - %s: %s" % (f, desc))
+        readme.append("")
+    readme += ["NOTE", DL_NOTE, ""]
+    zp = os.path.join(DL_DIR, DL_ZIP)
+    top = "viennavivarium-data-json-" + built
+    with zipfile.ZipFile(zp, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
+        z.writestr(top + "/README.txt", "\n".join(readme))
+        z.write(os.path.join(DL_DIR, "index.json"), top + "/index.json")
+        for d in datasets:
+            z.write(os.path.join(DL_DIR, d["key"] + ".json"), top + "/" + d["key"] + ".json")
+    print("downloads: %d datasets, all-data zip %s" % (len(datasets), _dl_size(zp)))
+    return datasets, _dl_size(zp)
+
+
 # ---------------------------------------------------------------- download
-def gen_download():
-    """Three dated snapshots of the corpus, served as GitHub Release assets."""
+def gen_download(datasets=(), zipsize=""):
+    """The Downloads page: every dataset as JSON and CSV (written into downloads/ by gen_data_downloads),
+    one zip of all the JSON, then the three whole-corpus bundles served as GitHub Release assets."""
     def card(d):
         what = "".join("<li>%s</li>" % x for x in d["what"])
         return (
@@ -556,48 +952,74 @@ def gen_download():
                " prime" if d["primary"] else "", d["href"],
                ' download' if d["href"].startswith(REL_BASE) else '',
                html.escape(d["who"])))
+
+    def ds_row(d):
+        files = "".join('<a class="dsbtn" href="downloads/%s" download>&darr; %s <small>%s</small></a>'
+                        % (f, fmt, size) for fmt, f, size in d["files"])
+        flds = "".join("<li><code>%s</code> %s</li>" % (html.escape(k), html.escape(v))
+                       for k, v in d["fields"].items())
+        tag = '<span class="dstag">Start here</span>' if d["feature"] else ""
+        return ('<section class="ds%s" id="%s"><div class="dsmain">'
+                '<h3>%s%s<span class="dsn">%s %s</span></h3><p>%s</p>'
+                '<details><summary>Fields</summary><ul class="dsfields">%s</ul></details></div>'
+                '<div class="dsget">%s</div></section>'
+                % (" feat" if d["feature"] else "", d["key"], html.escape(d["name"]), tag,
+                   "{:,}".format(d["n"]), html.escape(d["unit"]), html.escape(d["about"]), flds, files))
+
     body = f"""
 <div class="dlwrap">
-<p class="kicker">Take the whole thing with you</p>
-<h1>Download the corpus</h1>
-<p class="lede">Everything on this site can be downloaded and kept. The translations, the German
-originals, the figures and the analysis are all here — nothing is held back behind the website.
-Pick whichever shape suits what you want to do.</p>
+<p class="kicker">Data and bundles</p>
+<h1>Downloads</h1>
+<p class="lede">Every dataset behind this site can be downloaded: the assessments on Discover, the catalog,
+the citation record, the methods, the people, the translations and their figures. Each comes as JSON, the
+tables also as CSV, and all of the JSON comes in one zip. The files are rebuilt whenever the site changes,
+so they match what is published here.</p>
 <p class="dlsnap">Built <b>{SNAPSHOT_DATE}</b> · {STATS['papers']} papers · {STATS['trans']} translations ·
-rebuilt automatically whenever the site changes ·
-<a href="https://github.com/eran11234/viennavivarium/releases/tag/{REL_TAG}">all files on GitHub &rarr;</a></p>
+{len(datasets)} datasets · <a href="downloads/index.json">index of the files (JSON)</a></p>
 
+<section class="alldata" id="all">
+  <div><h2>All the data in one zip</h2>
+  <p>The {len(datasets)} datasets below, one JSON file each. Every file describes its own fields and carries
+  the date it was built; a README and an index list them all.</p></div>
+  <a class="dlget prime" href="downloads/{DL_ZIP}" download>&darr; All data (JSON) <small>{zipsize}</small></a>
+</section>
+
+<h2 class="dlsec">Datasets</h2>
+<div class="dslist">{''.join(ds_row(d) for d in datasets)}</div>
+
+<h2 class="dlsec">The whole corpus</h2>
+<p class="dlsub">Larger bundles, rebuilt with every change and kept as release files on GitHub
+(<a href="https://github.com/eran11234/viennavivarium/releases/tag/{REL_TAG}">all files</a>).</p>
 <div class="dlgrid">{''.join(card(d) for d in DOWNLOADS)}</div>
 
 <section class="dlnote">
   <h2>Before you use it</h2>
-  <p><b>It is still a copy, not the live thing.</b> Both bundles are rebuilt automatically every time
-  the site changes, so what you download matches what is published here — but once it is on your
-  disk it stops tracking. Translations get corrected and verdicts revised; for anything you intend
-  to quote or rely on, check the live page. Each zip carries a <code>README.txt</code> giving the
-  date it was built.</p>
-  <p><b>Cite the original alongside the translation.</b> Every reading page carries the full original
-  reference and its DOI where one exists; <code>catalog.csv</code> in the research bundle carries
-  them in a column.</p>
-  <p><b>The verdicts are the project's own judgements</b>, not a settled consensus. Each paper was read
-  against the current literature and placed on two axes — recognition and vindication — which are kept
-  deliberately separate, because citation counts partly measure notoriety rather than correctness.
-  Disagreement is useful; <a href="contribute.html">tell us</a>.</p>
-  <p><b>Five papers carry a context note</b> — claims about sexual orientation, about race, and one
-  anatomical study of a named intersex person whose body came from a penal institution. The translations
-  are complete and unedited and the notes sit alongside them, not inside them. If you quote from those
-  papers, please carry the context with the quotation.</p>
+  <p><b>It is a copy, not the live thing.</b> The datasets and bundles are rebuilt automatically every time
+  the site changes, so what you download matches what is published here, but once it is on your disk it stops
+  tracking. Translations get corrected and assessments revised; for anything you intend to quote or rely on,
+  check the live page. Every file records the date it was built.</p>
+  <p><b>Cite the original alongside the translation.</b> Every reading page carries the full original reference
+  and its DOI where one exists; the catalog dataset carries them for every paper.</p>
+  <p><b>The assessments are the project’s own judgements</b>, not a settled consensus. Each paper was read against
+  the later literature and described in three separate ways: where its own claim stands, how current research
+  uses it, and what it still offers a researcher. They are kept apart because citation counts partly measure
+  notoriety rather than correctness. Disagreement is useful; <a href="contribute.html">tell us</a>.</p>
+  <p><b>{len(SENS)} papers carry a context note</b>, on claims about sexual orientation, race or disability, on work
+  with human subjects and human remains, and in one case on a colleague’s health. The translations are complete
+  and unedited, and the notes sit alongside them, not inside them; the context notes dataset holds every note. If
+  you quote from those papers, please carry the context with the quotation.</p>
   <p><b>Rights.</b> The German originals were published 1904–1930 in <i>Archiv für Entwicklungsmechanik
   der Organismen</i>; their status varies by author and jurisdiction, and the scanned editions may carry
-  their own terms. The translations and the analysis are this project's own work, and no reuse licence has
-  been set for them yet — <a href="contribute.html">get in touch</a> before redistributing or republishing.</p>
+  their own terms. The citation record comes from OpenAlex and the related literature from Consensus. The
+  translations and the analysis are this project’s own work, and no reuse licence has been set for them yet;
+  <a href="contribute.html">get in touch</a> before redistributing or republishing.</p>
 </section>
 </div>"""
-    page("download.html", "Download", None, body,
+    page("download.html", "Downloads", "Downloads", body,
          head="<style>" + DOWNLOAD_CSS + "</style>",
-         desc=("Download the complete Vienna Vivarium corpus: 175 English translations, the German "
-               "originals, figures and the full corpus analysis, as an offline site or a research bundle."))
-    print("download.html:", len(DOWNLOADS), "bundles |", SNAPSHOT_DATE)
+         desc=("Download every dataset behind Vienna Vivarium in English as JSON or CSV: the Discover assessments, "
+               "the catalog, citations, methods, people, translations and figures, or the whole corpus."))
+    print("download.html:", len(datasets), "datasets,", len(DOWNLOADS), "bundles |", SNAPSHOT_DATE)
 
 DOWNLOAD_CSS = r"""
 .dlwrap{max-width:1040px}
@@ -624,6 +1046,32 @@ DOWNLOAD_CSS = r"""
 .dlnote h2{font-family:Georgia,serif;font-size:19px;margin:0 0 12px;border:0;padding:0}
 .dlnote p{font-size:14.5px;line-height:1.62;color:#3c3833;margin:0 0 13px}
 @media(max-width:900px){.dlgrid{grid-template-columns:1fr}.dlcard{height:auto}}
+.dlwrap h1{margin-bottom:.25em}
+.alldata{display:flex;align-items:center;justify-content:space-between;gap:26px;background:#fdfaf5;border:1.5px solid #8a5a2b;border-radius:12px;padding:18px 22px;margin:0 0 8px}
+.alldata h2{font-family:Georgia,serif;font-size:20px;margin:0 0 5px;border:0;padding:0}
+.alldata p{margin:0;font-size:14.5px;line-height:1.55;color:#3c3833;max-width:64ch}
+.alldata .dlget{margin:0;flex:0 0 auto;padding:12px 22px;font-size:15.5px;white-space:nowrap}
+.dlget small,.dsbtn small{font-weight:400;opacity:.78;margin-left:3px;font-size:12px}
+.dlsec{font-family:Georgia,serif;font-size:21px;margin:34px 0 10px;border:0;padding:0}
+.dlsub{font-size:14px;color:var(--muted);margin:-2px 0 14px;max-width:80ch}
+.ds{display:flex;gap:24px;justify-content:space-between;align-items:flex-start;padding:15px 17px 13px;border-bottom:1px solid var(--rule);scroll-margin-top:90px}
+.ds.feat{background:#fdfaf5;border:1.5px solid #8a5a2b;border-radius:10px;padding:16px 16px 13px;margin:12px 0 10px}
+.ds:target{box-shadow:0 0 0 3px rgba(138,90,43,.25);border-radius:10px}
+.dsmain{flex:1 1 auto;min-width:0}
+.dsmain h3{font-family:Georgia,serif;font-size:17px;line-height:1.3;margin:0 0 5px}
+.dsn{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:12.5px;font-weight:400;color:var(--muted);margin-left:9px;white-space:nowrap}
+.dstag{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:inline-block;vertical-align:2px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fdfaf5;background:#8a5a2b;border-radius:20px;padding:2px 8px;margin-left:10px}
+.dsmain p{margin:0 0 6px;font-size:14px;line-height:1.55;color:#3c3833;max-width:80ch}
+.dsmain summary{cursor:pointer;font-size:13px;color:var(--link);width:max-content}
+.dsfields{margin:6px 0 4px;padding-left:18px;font-size:13px;line-height:1.5;color:#4a463f;max-width:86ch}
+.dsfields li{margin-bottom:3px}
+.dsfields code{background:var(--paper);border:1px solid var(--rule);border-radius:4px;padding:0 4px;font-size:12px}
+.dsget{display:flex;flex-direction:column;gap:7px;flex:0 0 132px;padding-top:2px}
+.dsbtn{display:block;text-align:center;background:var(--card);color:var(--ink);border:1px solid #cdc4b1;border-radius:8px;padding:7px 10px;font-size:13.5px;font-weight:600;text-decoration:none;white-space:nowrap}
+.dsbtn:hover{border-color:#8a5a2b;background:#fff;text-decoration:none}
+.ds.feat .dsbtn:first-child{background:#8a5a2b;color:#fdfaf5;border-color:#8a5a2b}
+.ds.feat .dsbtn:first-child:hover{background:#74491f}
+@media(max-width:700px){.alldata{flex-direction:column;align-items:stretch;gap:14px;padding:16px}.ds{flex-direction:column;gap:10px}.dsget{flex-direction:row;flex-basis:auto;width:100%}.dsbtn{flex:1}.dsn{display:block;margin:3px 0 0}}
 """
 
 # ---------------------------------------------------------------- reader (side-by-side)
@@ -922,6 +1370,7 @@ def gen_discover():
 <b>where its own claim stands today</b>, <b>how current research uses it</b>, and <b>what it still offers a researcher</b>.
 Most of these papers are cited today, if at all, as history or as an early instance of something now known;
 {n_none} have not been cited since 1990. The useful questions are narrower: which specific results still stand, which did not, and which were never settled.</p>
+<p class="dsdl"><a href="download.html#discover">&darr; Download these assessments (JSON, CSV)</a></p>
 <div class="entries" id="how-in">
   <button class="entry" data-e="open"><b>{n_open}</b><span class="et">Open questions worth testing</span><span class="ed">A specific point later work never settled, with a design that could settle it.</span></button>
   <button class="entry" data-e="hold"><b>{n_hold}</b><span class="et">Results that still stand</span><span class="ed">Established, or consistent with what is now known. Early instances, not necessarily the origin.</span></button>
@@ -2377,6 +2826,8 @@ a.stc:hover{text-decoration:none;filter:brightness(1.12)}
 footer.site .disclaimer{font-size:12.5px;line-height:1.55;color:#6f6a61;border-left:3px solid #d8cfbe;padding:2px 0 2px 11px;margin:12px 0;max-width:100ch}
 footer.site .disclaimer b{color:#4a463f}
 @media(max-width:860px){.cols{grid-template-columns:1fr}.toc{position:static}.charts{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.rpanes{grid-template-columns:1fr}nav a{margin-left:12px}.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}#cat th{position:static}}
+.dsdl{margin:-4px 0 18px;font-size:14px}.dsdl a{font-weight:600}
+@media(max-width:1080px){header.site .nav{height:auto;flex-wrap:wrap;padding-top:9px;row-gap:3px}header.site nav{order:3;flex:1 0 100%;display:flex;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:3px 0 9px}header.site nav::-webkit-scrollbar{display:none}header.site nav a{margin:0 18px 0 0;flex:0 0 auto}}
 """
     os.makedirs(os.path.join(SITE, "assets"), exist_ok=True)
     open(os.path.join(SITE, "assets", "style.css"), "w", encoding="utf-8").write(css)
@@ -2537,7 +2988,7 @@ def main():
     write_css(); write_js()
     open(os.path.join(DATA, "site.js"), "w").write("window.SITE=" + json.dumps({"fullPdfs": FULL}) + ";")
     open(os.path.join(SITE, ".nojekyll"), "w").write("")
-    gen_index(); gen_catalog(); gen_translations(); gen_legacy(); gen_analytics(); gen_about(); gen_reader(); gen_contribute(); gen_download()
+    gen_index(); gen_catalog(); gen_translations(); gen_legacy(); gen_analytics(); gen_about(); gen_reader(); gen_contribute(); gen_download(*gen_data_downloads())
     gen_citations(); gen_methodology(); gen_discover(); gen_dossier(); gen_authors(); gen_reading_pages(); copy_assets()
     gen_tour()  # after copy_assets: it thumbnails figures/portraits that copy_assets puts in place
     print("Generated site at", SITE, "| FULL_PDFS =", FULL)

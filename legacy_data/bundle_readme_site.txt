@@ -32,6 +32,8 @@ tour.html         The guided tour: from six big questions down to the researcher
                   and their articles, with the figures from the papers.
 authors.html      58 people, with biographies.
 data/             The underlying JSON the pages are built from.
+downloads/        Every dataset as JSON (the tables also as CSV), as offered on the
+                  Downloads page, and one zip of all the JSON.
 
 For the data on its own — translations as Markdown, the catalog as CSV, every
 JSON file, no PDFs — take the research bundle instead. It is a few
