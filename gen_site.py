@@ -240,7 +240,7 @@ def page(path, title, active, body, prefix="", head="", foot="", desc=None):
 </head><body>
 <header class="site"><div class="wrap nav">
 <a class="brand" href="{prefix}index.html"><span class="b1">Vienna Vivarium</span><span class="b2">the BVA corpus in English</span></a>
-<nav>{nav}</nav><a class="getinv" href="{prefix}contribute.html"><span class="gi-dot"></span>Get involved</a></div></header>
+<nav>{nav}</nav><span class="hbtns"><a class="qedbtn" href="https://www.qedscience.com" target="_blank" rel="noopener" title="QED Science">QED<span class="qarrow" aria-hidden="true">&#8599;</span></a><a class="getinv" href="{prefix}contribute.html"><span class="gi-dot"></span>Get involved</a></span></div></header>
 <script>(function(){{var n=document.querySelector("header.site nav"),a=n&&n.querySelector("a.on");if(a&&n.scrollWidth>n.clientWidth)n.scrollLeft+=a.getBoundingClientRect().left-n.getBoundingClientRect().left-(n.clientWidth-a.offsetWidth)/2;}})();</script>
 <main class="wrap">{body}</main>
 <footer class="site"><div class="wrap">
@@ -2599,6 +2599,12 @@ nav a{margin-left:18px;font-size:14.5px;color:var(--ink)}
 nav a.on{color:var(--accent);font-weight:600}
 .getinv{display:inline-flex;align-items:center;gap:7px;margin-left:22px;background:#33485c;color:#fff;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:20px;text-decoration:none;white-space:nowrap;flex:0 0 auto;box-shadow:0 2px 8px rgba(29,39,51,.18);transition:background .2s,transform .2s}
 .getinv:hover{background:#1d2733;text-decoration:none;transform:translateY(-1px)}
+.hbtns{display:inline-flex;align-items:center;flex:0 0 auto}
+.qedbtn{display:inline-flex;align-items:center;gap:4px;margin-left:18px;border:1.5px solid #33485c;color:#33485c;background:transparent;font-size:13.5px;font-weight:600;letter-spacing:.04em;padding:7px 13px;border-radius:20px;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s,transform .2s}
+.qedbtn:hover{background:#33485c;color:#fff;text-decoration:none;transform:translateY(-1px)}
+.qedbtn .qarrow{font-size:12px;line-height:1}
+.hbtns .getinv{margin-left:10px}
+@media(max-width:860px){.qedbtn{margin-left:8px;padding:6px 10px;font-size:12.5px}.hbtns .getinv{margin-left:8px}}
 .getinv .gi-dot{width:8px;height:8px;border-radius:50%;background:#cdb98a;box-shadow:0 0 0 0 rgba(205,185,138,.6);animation:gipulse 2.4s ease-out infinite}
 @keyframes gipulse{0%{box-shadow:0 0 0 0 rgba(205,185,138,.6)}70%{box-shadow:0 0 0 7px rgba(205,185,138,0)}100%{box-shadow:0 0 0 0 rgba(205,185,138,0)}}
 @media(prefers-reduced-motion:reduce){.getinv .gi-dot{animation:none}}
