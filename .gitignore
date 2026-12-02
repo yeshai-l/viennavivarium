@@ -7,6 +7,8 @@
 !/.github
 !/.gitignore
 !/README.md
+!/CLAUDE.md
+!/DEPLOYMENT_PLAN.md
 !/build_site.py
 !/gen_site.py
 !/make_bundles.py

@@ -1,0 +1,118 @@
+# Vienna Vivarium in English: guide for Claude Code (Ship Studio)
+
+This repo is the **source** for https://viennavivarium.com, an English-language orientation platform for the corpus of the Biologische Versuchsanstalt (the Vienna "Vivarium"): 175 papers (1904–1930), full English translations with figures, the German originals, and per-paper assessments. Original author: Eran Horowitz (repo forked from `eran11234/viennavivarium`). Client: QED Science. Launch: **Wed Dec 16, 2026, 9:00 Israel time**.
+
+The site is **generated**. Python scripts turn the source data into static HTML in `vivarium_site/`. Never edit `vivarium_site/` by hand: it is rebuilt on every build and is not committed.
+
+---
+
+## 1. Content integrity: the most important rule
+
+This is scientific and historical content. **Do not modify, reword, shorten, summarise, translate, "fix" or re-format any existing content.** That covers typos, OCR oddities, British spellings, odd punctuation and garbled tables too. They are part of the record or are someone else's call.
+
+Protected (never edit without explicit written approval from the user, quoting the exact change):
+- `translations_full/` (translation Markdown + `figures/`)
+- `articles/` (German source PDFs)
+- `legacy_data/` (assessments, citations, tour, methodology, authors… all `.json`/`.csv`), **except** URL/contact lines in `legacy_data/bundle_readme_*.txt`
+- `BVA Corpus Analysis.xlsx`
+- Any existing on-page prose inside `gen_site.py` (intros, About text, disclaimers, How-to-cite, method notes)
+
+You **may** change, in `gen_site.py`:
+- CSS, layout, responsive behaviour, HTML structure, JS behaviour
+- Config constants (URLs, form endpoint, contact email) and links
+- **New** copy, only when it is supplied verbatim by the user/client (e.g. the QED lines from the approved mockup). Never invent or paraphrase copy. If wording is missing, leave a clearly marked `[TODO: client wording]` and tell the user.
+
+If a requested change would alter existing text, **stop and ask**. When in doubt, ask.
+
+The CI **content guard** (`tools/content_guard.py`, once added) fails the build if protected files change, and prints a text diff of every page against the baseline. A diff in existing prose is a bug unless the user approved it.
+
+---
+
+## 2. How the build works
+
+| Step | Script | Output |
+|---|---|---|
+| 1 | `build_site.py` | Cleans and joins data → `vivarium_site/data/*.json` |
+| 2 | `make_pdfs.py` | English PDF per translation (pandoc + WeasyPrint) → `vivarium_site/pdf/` (~4 min, optional locally) |
+| 3 | `gen_site.py` | All HTML/CSS/JS, copies figures and PDFs, writes `downloads/` datasets |
+| 4 | `make_bundles.py` | Two zips in `dist/` for the GitHub Release (CI only) |
+
+`gen_site.py` holds **all templates, CSS and JS**. Key places:
+- Config block near the top (~lines 150–180): `SITE_URL`, `FORM_ENDPOINT`, `CONTACT_EMAIL`, `REL_TAG`, `REL_BASE`, `REPO_ZIP`. `REPO_BLOB` is further down (~line 547). `make_pdfs.py` has its own `SITE_URL` (~line 41). Keep them in sync.
+- Header/nav template (~line 240): the QED button lives here.
+- Redirect pages are generated from `legacy_data/redirects.json`.
+
+Search for a string with grep rather than trusting line numbers. They drift.
+
+### Local preview
+```bash
+pip install openpyxl pillow weasyprint==70.0   # pandoc needed only for make_pdfs.py
+python3 build_site.py && python3 gen_site.py && python3 -m http.server -d vivarium_site 8000
+```
+Then open http://localhost:8000. The light build copies only 7 German PDFs; `FULL_PDFS=1 python3 gen_site.py` copies all 175. English PDF buttons appear only for PDFs that `make_pdfs.py` built.
+
+---
+
+## 3. Deploy flow
+
+```
+branch push ─► GitHub Actions ─► build ─► content guard ─► wrangler pages deploy ─► Cloudflare Pages
+```
+- `main` → production, https://viennavivarium.com
+- any other branch → preview URL `https://<branch>.viennavivarium.pages.dev`. `staging` is the client review branch.
+- `main` also rebuilds the download zips and replaces the assets on the GitHub Release `latest`. Public links go through `https://viennavivarium.com/dl/...` redirect rules in Cloudflare, so the files can move without changing links on the site.
+- Never push straight to `main` near launch. Work on a branch, check the preview URL, then merge.
+
+Hosting: Cloudflare Pages free tier. Limits are 20,000 files and 25 MiB per file; we're at ~2,000 files with a 16.5 MB max. A new file larger than 25 MiB will fail the deploy, so it belongs in the Release instead.
+
+---
+
+## 4. Secrets and security (public repo)
+
+- The repo is **public**. Never commit tokens, `.env`, API keys, or anything private.
+- Secrets live only in GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (Pages Edit scope only) and `CLOUDFLARE_ACCOUNT_ID`.
+- The Mixpanel project token and Formspree endpoint are client-side by nature, so they're fine in code.
+- Don't commit `vivarium_site/`, `dist/`, zips, or drafts. `.gitignore` is a whitelist, so new top-level files must be added to it deliberately.
+
+---
+
+## 5. QED placement and tracking
+
+QED moved out of being a header brand link and into contextual placements (approved mockup, Dec 1):
+1. **Header button** relabelled "Review a recent paper ↗" (next to "Get involved").
+2. **Discover page**: a QED card beside the intro, plus one line inside each "Open question" box.
+3. **Paper pages**: one line at the end of "Where this paper stands today".
+4. **Home**: one line under the stats row.
+5. **About**: a "QED Science" disclosure (wording from the client, still pending).
+
+Every link to QED carries UTMs:
+```
+?utm_source=viennavivarium&utm_medium=referral&utm_campaign=bva_launch&utm_content=<placement>
+```
+`<placement>` is one of: `header`, `discover_card`, `open_question`, `paper_page`, `home_stats`, `about`.
+
+Mixpanel runs **cookieless**: `persistence` disabled, no cookies, `ip: false`. It sends one `qed_link_click` event with `placement` and `page` when a QED link is clicked. Don't add identifying properties, and don't switch to cookie-based tracking without a consent banner. That's a client decision.
+
+---
+
+## 6. Mobile QA checklist
+
+The CSS has breakpoints at 1080, 860, 760, 680 and 600 px. Check each page type at **375, 390, 768 and 1024 px**: Home, Tour, Catalog, Translations, Discover, Authors, Analytics, Downloads, About, Get involved, one paper page, one dossier, the German reader (single and side-by-side).
+
+Watch for:
+- Nav: 9 items + 2 buttons. It needs a menu toggle on phones.
+- Catalog table: 8 columns × 175 rows. Use horizontal scroll in a box, or a stacked card view.
+- Side-by-side reader: stack on narrow screens.
+- Wide OCR tables and plates on paper pages: put them in scroll boxes, never shrink the text.
+- Touch targets at least 44 px, no horizontal page scroll, readable 16 px body.
+
+Fixes are **CSS/structure only**. Never cut or hide content to make it fit.
+
+---
+
+## 7. Other things to know
+
+- Forms: "Get involved" posts to Formspree via JS (`FORM_ENDPOINT`). The destination inbox is a client decision.
+- A privacy notice page is required (form + analytics). The text comes from the client.
+- Rights: hosting the German PDFs and translations is subject to the client's rights confirmation. Don't add or remove PDFs.
+- See `DEPLOYMENT_PLAN.md` for the full plan, timeline and open questions.

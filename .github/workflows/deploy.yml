@@ -1,7 +1,8 @@
 name: Build & deploy site
 
-# Rebuilds the site and publishes to GitHub Pages on every push to main.
-# Edit a translation, the data, or the build scripts -> push -> live in ~2 min.
+# Rebuilds the site on every push to main and refreshes the download bundles.
+# GitHub Pages deployment was removed when the site moved to viennavivarium.com;
+# the Cloudflare Pages deploy step is added in the next setup step (see DEPLOYMENT_PLAN.md).
 
 on:
   push:
@@ -10,11 +11,9 @@ on:
 
 permissions:
   contents: write      # needed to publish the download bundles to the "latest" release
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: build
   cancel-in-progress: true
 
 jobs:
@@ -51,12 +50,6 @@ jobs:
           python make_pdfs.py || echo "::warning::Some English PDFs were not built; those pages have no English PDF button."
           python gen_site.py
 
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: vivarium_site
-
       # Rebuild the downloadable bundles from the site we just built, and replace
       # the assets on the "latest" release. Without this the Download page drifts
       # behind the site silently — it once served a four-hour-old archive still
@@ -92,13 +85,3 @@ jobs:
             dist/viennavivarium-site.zip \
             dist/viennavivarium-research-bundle.zip \
             --clobber
-
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
