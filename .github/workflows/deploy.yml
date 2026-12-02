@@ -1,19 +1,21 @@
 name: Build & deploy site
 
-# Rebuilds the site on every push to main and refreshes the download bundles.
-# GitHub Pages deployment was removed when the site moved to viennavivarium.com;
-# the Cloudflare Pages deploy step is added in the next setup step (see DEPLOYMENT_PLAN.md).
+# Builds the site from source and deploys it to Cloudflare Pages (project "viennavivarium").
+#   push to main          -> production  (viennavivarium.pages.dev, later viennavivarium.com)
+#   push to any branch    -> preview     (<branch>.viennavivarium.pages.dev), e.g. staging
+# On main it also rebuilds the two download zips and replaces them on the "latest" release.
+# Secrets: CLOUDFLARE_API_TOKEN (Pages Edit only) and CLOUDFLARE_ACCOUNT_ID.
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
   workflow_dispatch:        # also allow manual runs from the Actions tab
 
 permissions:
   contents: write      # needed to publish the download bundles to the "latest" release
 
 concurrency:
-  group: build
+  group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -50,14 +52,30 @@ jobs:
           python make_pdfs.py || echo "::warning::Some English PDFs were not built; those pages have no English PDF button."
           python gen_site.py
 
+      # Cloudflare Pages rejects any single file over 25 MiB; fail early with a clear message.
+      - name: Check file size limit
+        run: |
+          big=$(find vivarium_site -type f -size +25M)
+          if [ -n "$big" ]; then echo "::error::Files over 25 MiB cannot be served by Cloudflare Pages:"; echo "$big"; exit 1; fi
+          echo "files: $(find vivarium_site -type f | wc -l), size: $(du -sh vivarium_site | cut -f1)"
+
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy vivarium_site --project-name=viennavivarium --branch=${{ github.ref_name }} --commit-hash=${{ github.sha }} --commit-dirty=true
+
       # Rebuild the downloadable bundles from the site we just built, and replace
       # the assets on the "latest" release. Without this the Download page drifts
       # behind the site silently — it once served a four-hour-old archive still
-      # carrying material the site had already corrected. ~90s.
+      # carrying material the site had already corrected. ~90s. Production only.
       - name: Build download bundles
+        if: github.ref == 'refs/heads/main'
         run: python make_bundles.py
 
       - name: Publish bundles to the "latest" release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -75,7 +93,7 @@ jobs:
             "" \
             "Each zip carries a \`README.txt\` with its contents, the verdict methodology, the context notes, and citation and rights." \
             "" \
-            "These assets are replaced on every push to main, so this release always matches <https://eran11234.github.io/viennavivarium/>.")
+            "These assets are replaced on every push to main, so this release always matches <https://viennavivarium.com/>.")
           if gh release view latest >/dev/null 2>&1; then
             gh release edit latest --title "Corpus download — always current" --notes "$NOTES"
           else
