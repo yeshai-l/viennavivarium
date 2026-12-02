@@ -1,6 +1,6 @@
 VIENNA VIVARIUM IN ENGLISH — RESEARCH BUNDLE
 Snapshot: {{BUILD_DATE}}
-https://eran11234.github.io/viennavivarium/
+https://viennavivarium.com/
 
 The Biologische Versuchsanstalt (the "Vivarium"), Vienna: 175 papers from the
 institute's zoological department, 1904–1930, in English translation, with the
@@ -134,4 +134,4 @@ republishing.
 
 Corrections and collaborations are genuinely wanted:
   Eran Horowitz · eran.witz@gmail.com
-  https://eran11234.github.io/viennavivarium/contribute.html
+  https://viennavivarium.com/contribute.html

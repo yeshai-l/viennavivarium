@@ -149,7 +149,8 @@ NAV = [("index.html", "Home"), ("tour.html", "Tour"), ("catalog.html", "Catalog"
        ("analytics.html", "Analytics"), ("download.html", "Downloads"), ("about.html", "About")]
 
 # ---------------------------------------------------------------- shell
-SITE_URL = "https://eran11234.github.io/viennavivarium/"
+SITE_URL = "https://viennavivarium.com/"
+REPO_URL = "https://github.com/yeshai-l/viennavivarium"   # source repo (public)
 import time as _time
 BUILD_ID = _time.strftime("%Y%m%d%H%M")  # cache-buster for the stylesheet: GitHub Pages serves assets with max-age=600
 
@@ -174,9 +175,18 @@ FAVICON = ("data:image/svg+xml," + "%3Csvg xmlns='http://www.w3.org/2000/svg' vi
 # The tag and filenames are fixed, so these URLs never need updating; the date
 # below is stamped at build time and therefore always matches what CI uploaded.
 SNAPSHOT_DATE = _time.strftime("%d %B %Y").lstrip("0")
+# The page links to stable /dl/ addresses on our own domain; _redirects (written below)
+# forwards them to wherever the files actually live, so moving them (e.g. to R2 or to
+# another GitHub owner) only changes DL_TARGETS, never the links on the site.
 REL_TAG = "latest"
-REL_BASE = "https://github.com/eran11234/viennavivarium/releases/download/" + REL_TAG + "/"
-REPO_ZIP = "https://github.com/eran11234/viennavivarium/archive/refs/heads/main.zip"
+REL_URL = REPO_URL + "/releases/download/" + REL_TAG + "/"
+REL_BASE = "dl/"
+REPO_ZIP = REL_BASE + "viennavivarium-source.zip"
+DL_TARGETS = {
+    "/dl/viennavivarium-site.zip": REL_URL + "viennavivarium-site.zip",
+    "/dl/viennavivarium-research-bundle.zip": REL_URL + "viennavivarium-research-bundle.zip",
+    "/dl/viennavivarium-source.zip": REPO_URL + "/archive/refs/heads/main.zip",
+}
 DOWNLOADS = [
     dict(key="site", size="~670 MB", primary=True,
          href=REL_BASE + "viennavivarium-site.zip",
@@ -206,7 +216,7 @@ DOWNLOADS = [
                "<code>build_site.py</code> and <code>gen_site.py</code>",
                "The full revision history, if you clone rather than download"],
          how="Needs Python 3 and pandoc to render the site. "
-             "<code>git clone https://github.com/eran11234/viennavivarium.git</code>",
+             "<code>git clone " + REPO_URL + ".git</code>",
          who="Best if you want to change something or run your own copy."),
 ]
 
@@ -340,7 +350,10 @@ def gen_index():
                 f'<meta http-equiv="refresh" content="0; url={pre}{new}"><link rel="canonical" href="{SITE_URL}{new}">'
                 f'</head><body><p>This page has moved to <a href="{pre}{new}">{new}</a>.</p></body></html>')
         print("redirects:", len(_moved))
-    # GitHub Pages serves 404.html for any missing path
+    # Cloudflare Pages redirect rules: stable /dl/ download addresses -> where the files live.
+    open(os.path.join(SITE, "_redirects"), "w", encoding="utf-8").write(
+        "".join("%s %s 302\n" % (src, dst) for src, dst in DL_TARGETS.items()))
+    # Cloudflare Pages serves 404.html for any missing path
     page("404.html", "Page not found", "", """
 <section class="hero"><p class="kicker">404</p><h1>That page isn’t here</h1>
 <p class="lede">The address may have changed as the platform grew. Try the <a href="catalog.html">Catalog</a> to find a paper,
@@ -544,7 +557,7 @@ f.addEventListener('submit',function(e){e.preventDefault();err.style.display='no
 # files always match the live pages: JSON for everything, CSV for the tables, one zip of all the JSON.
 DL_DIR = os.path.join(SITE, "downloads")
 DL_ZIP = "viennavivarium-data-json.zip"
-REPO_BLOB = "https://github.com/eran11234/viennavivarium/blob/main/translations_full/"
+REPO_BLOB = REPO_URL + "/blob/main/translations_full/"
 DL_NOTE = ("Vienna Vivarium in English (" + SITE_URL + "). Built from the live site; files are rebuilt "
            "whenever the site changes. The translations and the analysis are this project’s own work and no "
            "reuse licence has been set yet: get in touch before redistributing or republishing. Cite the "
@@ -992,7 +1005,7 @@ so they match what is published here.</p>
 
 <h2 class="dlsec">The whole corpus</h2>
 <p class="dlsub">Larger bundles, rebuilt with every change and kept as release files on GitHub
-(<a href="https://github.com/eran11234/viennavivarium/releases/tag/{REL_TAG}">all files</a>).</p>
+(<a href="{REPO_URL}/releases/tag/{REL_TAG}">all files</a>).</p>
 <div class="dlgrid">{''.join(card(d) for d in DOWNLOADS)}</div>
 
 <section class="dlnote">

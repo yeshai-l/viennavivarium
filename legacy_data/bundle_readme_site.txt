@@ -1,6 +1,6 @@
 VIENNA VIVARIUM IN ENGLISH — COMPLETE OFFLINE SITE
 Snapshot: {{BUILD_DATE}}
-Live version: https://eran11234.github.io/viennavivarium/
+Live version: https://viennavivarium.com/
 
 
 HOW TO USE THIS
@@ -117,4 +117,4 @@ CONTACT
 -------
 Corrections and collaborations are genuinely wanted.
   Eran Horowitz · eran.witz@gmail.com
-  https://eran11234.github.io/viennavivarium/contribute.html
+  https://viennavivarium.com/contribute.html

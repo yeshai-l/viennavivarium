@@ -38,7 +38,8 @@ The CI **content guard** (`tools/content_guard.py`, once added) fails the build 
 | 4 | `make_bundles.py` | Two zips in `dist/` for the GitHub Release (CI only) |
 
 `gen_site.py` holds **all templates, CSS and JS**. Key places:
-- Config block near the top (~lines 150–180): `SITE_URL`, `FORM_ENDPOINT`, `CONTACT_EMAIL`, `REL_TAG`, `REL_BASE`, `REPO_ZIP`. `REPO_BLOB` is further down (~line 547). `make_pdfs.py` has its own `SITE_URL` (~line 41). Keep them in sync.
+- Config block near the top (~lines 150–195): `SITE_URL`, `REPO_URL`, `FORM_ENDPOINT`, `CONTACT_EMAIL`, `REL_TAG`, `REL_BASE`, `REPO_ZIP`, `DL_TARGETS`. `REPO_BLOB` is further down. `make_pdfs.py` and `make_bundles.py` each have their own copy of the site URL. Keep them in sync.
+- Big downloads link to `dl/<file>.zip` on our own domain. `gen_site.py` writes `vivarium_site/_redirects`, which forwards them to the targets in `DL_TARGETS` (currently the GitHub Release `latest` and the repo archive). To move the files, change `DL_TARGETS` only.
 - Header/nav template (~line 240): the QED button lives here.
 - Redirect pages are generated from `legacy_data/redirects.json`.
 
@@ -46,7 +47,8 @@ Search for a string with grep rather than trusting line numbers. They drift.
 
 ### Local preview
 ```bash
-pip install openpyxl pillow weasyprint==70.0   # pandoc needed only for make_pdfs.py
+brew install pandoc                             # gen_site.py renders every translation with pandoc
+pip install openpyxl pillow weasyprint==70.0     # weasyprint only for make_pdfs.py
 python3 build_site.py && python3 gen_site.py && python3 -m http.server -d vivarium_site 8000
 ```
 Then open http://localhost:8000. The light build copies only 7 German PDFs; `FULL_PDFS=1 python3 gen_site.py` copies all 175. English PDF buttons appear only for PDFs that `make_pdfs.py` built.
@@ -60,7 +62,8 @@ branch push ─► GitHub Actions ─► build ─► content guard ─► wrang
 ```
 - `main` → production, https://viennavivarium.com
 - any other branch → preview URL `https://<branch>.viennavivarium.pages.dev`. `staging` is the client review branch.
-- `main` also rebuilds the download zips and replaces the assets on the GitHub Release `latest`. Public links go through `https://viennavivarium.com/dl/...` redirect rules in Cloudflare, so the files can move without changing links on the site.
+- `main` also rebuilds the download zips and replaces the assets on the GitHub Release `latest`. Public links go through `/dl/...` redirects (the `_redirects` file), so the files can move without changing links on the site.
+- Cloudflare Pages serves pages without `.html` (`/catalog.html` redirects to `/catalog`). The site's own links keep `.html` and work.
 - Never push straight to `main` near launch. Work on a branch, check the preview URL, then merge.
 
 Hosting: Cloudflare Pages free tier. Limits are 20,000 files and 25 MiB per file; we're at ~2,000 files with a 16.5 MB max. A new file larger than 25 MiB will fail the deploy, so it belongs in the Release instead.

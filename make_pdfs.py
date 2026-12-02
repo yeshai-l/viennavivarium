@@ -38,7 +38,7 @@ TRANS = os.path.join(ROOT, "translations_full")
 SITE = os.path.join(ROOT, "vivarium_site")
 OUT = os.path.join(SITE, "pdf")
 CACHE = os.path.join(tempfile.gettempdir(), "vv_pdf_images")
-SITE_URL = "https://eran11234.github.io/viennavivarium/"
+SITE_URL = "https://viennavivarium.com/"
 SCAN_DPI = 300           # the figure crops are 300-dpi renders of the scans: 1 px = 1/300 in as printed
 PDF_DPI = 230            # images are downsampled to this resolution at their size in the PDF
 TEXT_W_MM = 168          # A4 minus the side margins below

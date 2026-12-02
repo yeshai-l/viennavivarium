@@ -64,7 +64,7 @@ def write_catalog_csv(path):
         p = os.path.join(ROOT, "legacy_data", name)
         return json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {}
     AS, SENS = ld("assessment.json"), ld("sensitivity.json")
-    B = "https://eran11234.github.io/viennavivarium/"
+    B = "https://viennavivarium.com/"
 
     rows = []
     for c in sorted(cat, key=lambda x: x["id"]):
