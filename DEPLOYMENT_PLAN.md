@@ -59,6 +59,8 @@ viennavivarium.com/dl/site.zip, /dl/research.zip  ──Cloudflare redirect rule
 8. "How to cite" and dataset URLs will change from github.io to viennavivarium.com. We treat this as URL, not content. Confirm.
 9. GoDaddy access to change nameservers, and whether the domain currently has email.
 10. Soft-launch OK (domain live Dec 14–15), or holding page until 9:00 Dec 16?
+11. Dossier QED line: kept on all 175 dossier pages as the mockup note says (decided Dec 2). "Following this question into current research?" reads oddly on the 128 dossiers with no open question. Optional: client supplies alternative wording for those.
+12. The mockup's "paper page" line is placed on the dossier pages, where the assessment lives (translation reading pages don't carry it). Confirm.
 
 ## Verification
 - CI: content guard passes (protected hashes unchanged; page-text diff shows only approved additions).
