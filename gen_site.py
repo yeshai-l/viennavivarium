@@ -546,7 +546,7 @@ def gen_contribute():
   <input type="hidden" name="_subject" value="Vienna Vivarium — get involved">
   <button class="send" type="submit" id="fsend">Send</button>
   <p class="note" id="fnote"></p>
-  <div class="err" id="ferr"></div>
+  <div class="err" id="ferr" role="alert"></div>
 </form>
 <div class="done" id="fdone"><h3>Thank you.</h3><p>Your message is on its way. We read everything and will reply personally, usually within a few days.</p><p><a href="tour.html">Take the tour</a> · <a href="rediscovery.html">Open Discover</a> · <a href="catalog.html">Browse the catalog</a></p></div>
 </div>
@@ -572,7 +572,7 @@ function mailto(v){var body='Name: '+v.name+'\nEmail: '+v.email+'\nAffiliation: 
   location.href='mailto:'+MAIL+'?subject='+encodeURIComponent('Vienna Vivarium — get involved')+'&body='+encodeURIComponent(body);}
 f.addEventListener('submit',function(e){e.preventDefault();err.style.display='none';
   var v=vals();
-  if(!v.name.trim()||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)){err.textContent='Please give your name and a valid email address so we can reply.';err.style.display='block';return;}
+  if(!v.name.trim()||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email)){err.textContent='Please give your name and a valid email address so we can reply.';err.style.display='block';err.scrollIntoView({behavior:'smooth',block:'nearest'});return;}
   if(v.gotcha){return;}
   if(!EP){mailto(v);return;}
   send.disabled=true;send.textContent='Sending…';
@@ -581,7 +581,7 @@ f.addEventListener('submit',function(e){e.preventDefault();err.style.display='no
     if(r.ok){f.style.display='none';done.style.display='block';done.scrollIntoView({behavior:'smooth',block:'start'});}
     else{throw new Error('status '+r.status);}
   }).catch(function(){send.disabled=false;send.textContent='Send';
-    err.innerHTML='Sending failed. <a href="#" id="fmail">Send it by email instead</a>.';err.style.display='block';
+    err.innerHTML='Sending failed. <a href="#" id="fmail">Send it by email instead</a>.';err.style.display='block';err.scrollIntoView({behavior:'smooth',block:'nearest'});
     document.getElementById('fmail').onclick=function(ev){ev.preventDefault();mailto(v);};});
 });
 })();
@@ -2937,6 +2937,23 @@ header.site.open .hbtns{display:flex;order:3;flex:1 0 100%;gap:10px;padding:4px 
 header.site.open .hbtns .qedbtn,header.site.open .hbtns .getinv{flex:1 1 0;justify-content:center;min-height:44px;margin:0;padding:0 10px;font-size:14.5px}
 header.site.open nav{display:flex;flex-direction:column;order:4;flex:1 0 100%;overflow:visible;white-space:normal;padding:0 0 10px}
 header.site.open nav a{display:flex;align-items:center;min-height:46px;margin:0;padding:0 2px;font-size:16px;border-top:1px solid var(--rule)}
+}
+/* contribute form: keep the thank-you box and error clear of the sticky header */
+#fdone,#ferr{scroll-margin-top:calc(var(--hdr,63px) + 16px)}
+/* touch screens: 44px targets in page bodies. Desktop (mouse) layout is unchanged.
+   Controls and chips grow; small single links get an invisible larger hit area instead. */
+@media(pointer:coarse){
+.cform input[type=text],.cform input[type=email],.cform textarea,.filters input[type=search],.filters select,.exrow select,.explorer input.search{font-size:16px}
+.filters input[type=search],.filters select,.exrow select,.explorer input.search{min-height:44px}
+.cform .ck input{width:20px;height:20px;margin-top:1px}
+.dc .dlk a,.fchip,.dsbtn,.btn,.pchip,.cnchip{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box}
+.dsbtn{justify-content:center}
+.conslink{display:inline-flex;align-items:center;min-height:44px}
+.tocbox a{display:flex;align-items:center;min-height:44px;padding:0}
+#cat td:last-child a{display:inline-flex;align-items:center;min-height:44px}
+.dsmain summary{padding:12px 0}
+a.stc,.alink,.kicker a,.cnredis,.dsdl a,.exrow .reset{position:relative;display:inline-block}
+a.stc::after,.alink::after,.kicker a::after,.cnredis::after,.dsdl a::after,.exrow .reset::after{content:"";position:absolute;top:min(0px,calc(50% - 22.5px));bottom:min(0px,calc(50% - 22.5px));left:min(0px,calc(50% - 22.5px));right:min(0px,calc(50% - 22.5px))}
 }
 """
     os.makedirs(os.path.join(SITE, "assets"), exist_ok=True)
