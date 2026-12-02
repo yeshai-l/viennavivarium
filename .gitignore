@@ -40,3 +40,6 @@ translations_full/*.docx
 /dist/
 /site/
 *.zip
+
+# ShipStudio metadata
+.shipstudio/
