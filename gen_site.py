@@ -284,7 +284,7 @@ def page(path, title, active, body, prefix="", head="", foot="", desc=None):
 </head><body>
 <header class="site"><div class="wrap nav">
 <a class="brand" href="{prefix}index.html"><span class="b1">Vienna Vivarium</span><span class="b2">the BVA corpus in English</span></a>
-<nav>{nav}</nav><span class="hbtns">{qed_link("header", 'Review a recent paper<span class="qarrow" aria-hidden="true">&#8599;</span>', "qedbtn")}<a class="getinv" href="{prefix}contribute.html"><span class="gi-dot"></span>Get involved</a></span></div></header>
+<nav>{nav}</nav><span class="hbtns">{qed_link("header", 'Review a paper<span class="qarrow" aria-hidden="true">&#8599;</span>', "qedbtn")}<a class="getinv" href="{prefix}contribute.html"><span class="gi-dot"></span>Get involved</a></span></div></header>
 <script>(function(){{var n=document.querySelector("header.site nav"),a=n&&n.querySelector("a.on");if(a&&n.scrollWidth>n.clientWidth)n.scrollLeft+=a.getBoundingClientRect().left-n.getBoundingClientRect().left-(n.clientWidth-a.offsetWidth)/2;}})();</script>
 <main class="wrap">{body}</main>
 <footer class="site"><div class="wrap">
@@ -2656,9 +2656,9 @@ h3{font-size:16px;margin:.2em 0 .6em}
 .muted{color:var(--muted)}
 header.site{position:sticky;top:0;z-index:20;background:rgba(247,244,238,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
 .nav{display:flex;align-items:center;justify-content:space-between;height:62px}
-.brand{display:flex;flex-direction:column;line-height:1.1}
+.brand{display:flex;flex-direction:column;line-height:1.1;flex:0 0 auto;white-space:nowrap}
 .brand .b1{font-family:Georgia,serif;font-weight:600;font-size:19px;color:var(--ink)}
-.brand .b2{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.brand .b2{font-size:11px;letter-spacing:-.04em;text-transform:uppercase;color:var(--muted)}
 nav a{margin-left:18px;font-size:14.5px;color:var(--ink)}
 nav a.on{color:var(--accent);font-weight:600}
 .getinv{display:inline-flex;align-items:center;gap:7px;margin-left:22px;background:#33485c;color:#fff;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:20px;text-decoration:none;white-space:nowrap;flex:0 0 auto;box-shadow:0 2px 8px rgba(29,39,51,.18);transition:background .2s,transform .2s}
@@ -2915,7 +2915,8 @@ footer.site .disclaimer{font-size:12.5px;line-height:1.55;color:#6f6a61;border-l
 footer.site .disclaimer b{color:#4a463f}
 @media(max-width:860px){.cols{grid-template-columns:1fr}.toc{position:static}.charts{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.rpanes{grid-template-columns:1fr}nav a{margin-left:12px}.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}#cat th{position:static}}
 .dsdl{margin:-4px 0 18px;font-size:14px}.dsdl a{font-weight:600}
-@media(max-width:1080px){header.site .nav{height:auto;flex-wrap:wrap;padding-top:9px;row-gap:3px}header.site nav{order:3;flex:1 0 100%;display:flex;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:3px 0 9px}header.site nav::-webkit-scrollbar{display:none}header.site nav a{margin:0 18px 0 0;flex:0 0 auto}}
+header.site .wrap{max-width:1200px}
+@media(max-width:1200px){header.site .nav{height:auto;flex-wrap:wrap;padding-top:9px;row-gap:3px}header.site nav{order:3;flex:1 0 100%;display:flex;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:3px 0 9px}header.site nav::-webkit-scrollbar{display:none}header.site nav a{margin:0 18px 0 0;flex:0 0 auto}}
 """
     os.makedirs(os.path.join(SITE, "assets"), exist_ok=True)
     open(os.path.join(SITE, "assets", "style.css"), "w", encoding="utf-8").write(css)

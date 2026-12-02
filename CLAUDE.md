@@ -82,7 +82,7 @@ Hosting: Cloudflare Pages free tier. Limits are 20,000 files and 25 MiB per file
 ## 5. QED placement and tracking
 
 QED moved out of being a header brand link and into contextual placements (approved mockup, Dec 1):
-1. **Header button** relabelled "Review a recent paper ↗" (next to "Get involved").
+1. **Header button** labelled "Review a paper ↗" (next to "Get involved"). The mockup said "Review a recent paper"; shortened Dec 2 so the header fits on one row.
 2. **Discover page**: a QED card beside the intro, plus one line inside each "Open question" box.
 3. **Paper pages**: one line at the end of "Where this paper stands today".
 4. **Home**: one line under the stats row.
@@ -100,7 +100,7 @@ Mixpanel runs **cookieless**: `persistence` disabled, no cookies, `ip: false`. I
 
 ## 6. Mobile QA checklist
 
-The CSS has breakpoints at 1080, 860, 760, 680 and 600 px. Check each page type at **375, 390, 768 and 1024 px**: Home, Tour, Catalog, Translations, Discover, Authors, Analytics, Downloads, About, Get involved, one paper page, one dossier, the German reader (single and side-by-side).
+The CSS has breakpoints at 1200 (header switches to two rows, nav on its own scrolling line), 860, 760, 680 and 600 px. The header container is 1200 px wide, the page body 1080 px. The one-row header needs ~1,120 px; if you add nav items or lengthen a header label, re-check it at 1201 px. Check each page type at **375, 390, 768 and 1024 px**: Home, Tour, Catalog, Translations, Discover, Authors, Analytics, Downloads, About, Get involved, one paper page, one dossier, the German reader (single and side-by-side).
 
 Watch for:
 - Nav: 9 items + 2 buttons. It needs a menu toggle on phones.
