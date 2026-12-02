@@ -1,5 +1,18 @@
 # Vienna Vivarium in English: takeover, hosting and deployment plan
 
+## Status (Dec 2, 2026), read this first
+| Step | State |
+|---|---|
+| 1. Ownership | Done. Repo `yeshai-l/viennavivarium` (public), Eran's history kept, baseline tag `baseline-eran-4c0646d`. |
+| 2. Content guard | **Not built yet.** Interim check used: visible-text comparison of all 362 pages, staging vs production (only QED lines added). |
+| 3. Addresses | Done on `staging`: SITE_URL → viennavivarium.com, repo links → ours, big downloads via `dl/*` + `_redirects`. Form/contact still Eran's (client decision). |
+| 4. Cloudflare | Done. Pages project `viennavivarium` on Yeshai's account; CI deploys `main` → viennavivarium.pages.dev (still Eran's unchanged site), other branches → `<branch>.viennavivarium.pages.dev`. |
+| 5. Brief changes | QED placements done on `staging` (header "Review a paper ↗", Discover card + 47 open-question lines, line on all 175 dossiers, Home, About). Header layout fixed (1200px header, two rows below 1200px). Waiting on client: QED target URL, About relationship wording (placeholder blocks `main` deploys), Mixpanel token. Privacy notice: not started (needs client text). |
+| 6. Mobile pass | **Next.** Known: phone header is 3 rows, nav scrolls sideways, header buttons 34px tall (<44px). Catalog table, side-by-side reader, wide tables not yet checked. |
+| 7–9. Staging review, DNS, launch | Not started. Staging URL for the client: https://staging.viennavivarium.pages.dev |
+
+Work on the `staging` branch; merge to `main` only for release.
+
 ## Context
 QED Science's client project: launch the BVA archive site ("Vienna Vivarium in English") at viennavivarium.com. Public launch is **Wed Dec 16, 9:00 Israel time**, and the site must be **on staging by Dec 9** (brief §2, owner Noa). The site exists today at https://eran11234.github.io/viennavivarium/ (Eran Horowitz's public repo `eran11234/viennavivarium`). We take ownership of it, host it separately from the QED Webflow site, apply the brief's changes (QED moved out of the header into the placements in the reference mockup, UTM + tracking on QED links, QA of mobile, links, form and privacy), and continue the work in Ship Studio. **Scientific content must not be modified.**
 
