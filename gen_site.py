@@ -187,6 +187,40 @@ DL_TARGETS = {
     "/dl/viennavivarium-research-bundle.zip": REL_URL + "viennavivarium-research-bundle.zip",
     "/dl/viennavivarium-source.zip": REPO_URL + "/archive/refs/heads/main.zip",
 }
+# --- QED Science links -----------------------------------------------------------
+# Every link to QED goes through qed_link(), so each carries the same UTM tags and a
+# data-qed="<placement>" attribute the click tracker reads. Copy is verbatim from the
+# approved placement mockup (Dec 1, 2026); do not reword it here.
+QED_URL = "https://www.qedscience.com"   # TODO(client): confirm the target page for "Review a recent paper"
+QED_UTM = "utm_source=viennavivarium&utm_medium=referral&utm_campaign=bva_launch&utm_content="
+
+def qed_href(placement):
+    return QED_URL + ("&" if "?" in QED_URL else "?") + QED_UTM + placement
+
+def qed_link(placement, text, cls=""):
+    return ('<a%s href="%s" target="_blank" rel="noopener" data-qed="%s">%s</a>'
+            % (' class="%s"' % cls if cls else "", html.escape(qed_href(placement)), placement, text))
+
+# Cookieless click tracking (Mixpanel). Off while MIXPANEL_TOKEN is empty. When set, a click on
+# any [data-qed] link sends one "qed_link_click" event straight to Mixpanel's /track endpoint:
+# no library, no cookies, no local storage, no IP geolocation (ip=0), no visitor id.
+# About page disclosure: the mockup leaves the relationship for the client to describe.
+# CI refuses to deploy main while this placeholder is still in place.
+QED_RELATIONSHIP = "[DESCRIBE THE ACTUAL RELATIONSHIP, e.g. supports this project’s visibility]"
+
+MIXPANEL_TOKEN = ""                      # TODO(client): QED's Mixpanel project token
+MIXPANEL_HOST = "https://api-eu.mixpanel.com"   # use https://api.mixpanel.com if QED's project is US-resident
+def qed_tracker():
+    if not MIXPANEL_TOKEN:
+        return ""
+    return ("<script>(function(){var T=%s,H=%s;document.addEventListener('click',function(e){"
+            "var a=e.target.closest&&e.target.closest('a[data-qed]');if(!a||!navigator.sendBeacon)return;"
+            "var ev=[{event:'qed_link_click',properties:{token:T,distinct_id:'',time:Math.floor(Date.now()/1000),"
+            "$insert_id:Math.random().toString(36).slice(2)+Date.now().toString(36),"
+            "placement:a.getAttribute('data-qed'),page:location.pathname}}];"
+            "navigator.sendBeacon(H+'/track?ip=0',new URLSearchParams({data:JSON.stringify(ev)}));},true);})();</script>"
+            % (json.dumps(MIXPANEL_TOKEN), json.dumps(MIXPANEL_HOST)))
+
 DOWNLOADS = [
     dict(key="site", size="~670 MB", primary=True,
          href=REL_BASE + "viennavivarium-site.zip",
@@ -250,7 +284,7 @@ def page(path, title, active, body, prefix="", head="", foot="", desc=None):
 </head><body>
 <header class="site"><div class="wrap nav">
 <a class="brand" href="{prefix}index.html"><span class="b1">Vienna Vivarium</span><span class="b2">the BVA corpus in English</span></a>
-<nav>{nav}</nav><span class="hbtns"><a class="qedbtn" href="https://www.qedscience.com" target="_blank" rel="noopener" title="QED Science">QED<span class="qarrow" aria-hidden="true">&#8599;</span></a><a class="getinv" href="{prefix}contribute.html"><span class="gi-dot"></span>Get involved</a></span></div></header>
+<nav>{nav}</nav><span class="hbtns">{qed_link("header", 'Review a recent paper<span class="qarrow" aria-hidden="true">&#8599;</span>', "qedbtn")}<a class="getinv" href="{prefix}contribute.html"><span class="gi-dot"></span>Get involved</a></span></div></header>
 <script>(function(){{var n=document.querySelector("header.site nav"),a=n&&n.querySelector("a.on");if(a&&n.scrollWidth>n.clientWidth)n.scrollLeft+=a.getBoundingClientRect().left-n.getBoundingClientRect().left-(n.clientWidth-a.offsetWidth)/2;}})();</script>
 <main class="wrap">{body}</main>
 <footer class="site"><div class="wrap">
@@ -258,7 +292,7 @@ def page(path, title, active, body, prefix="", head="", foot="", desc=None):
 <p class="muted">An orientation platform for researchers. Translations and corpus analysis are scholarly working documents; cite the original alongside the translation. Corrections, collaborations and contributions are welcome — <a href="{prefix}contribute.html">get involved</a>.</p>
 <p class="disclaimer"><b>Please note.</b> These papers are historical documents, reproduced for study, not as endorsements, and we are not responsible for their content. Some data may be wrong or harmful: early twentieth-century science sometimes used methods and arguments that would be considered unscientific or harmful today. The translations and assessments on this site may also contain errors.</p>
 <p class="fdl"><a class="dlbtn" href="{prefix}download.html"><span class="dlarrow">&darr;</span> Download the data and the corpus<small>every dataset as JSON or CSV, the translations and the German originals · {SNAPSHOT_DATE}</small></a></p>
-</div></footer>{foot}</body></html>"""
+</div></footer>{foot}{qed_tracker()}</body></html>"""
     with open(os.path.join(SITE, path), "w", encoding="utf-8") as f:
         f.write(doc)
 
@@ -311,6 +345,7 @@ def gen_index():
   <div><b>{n_hold}</b><span>results that still stand</span></div>
   <div><b>{n_open}</b><span>open questions worth testing</span></div>
 </section>
+<p class="qedline">Want to know where a paper from this decade stands? {qed_link("home_stats", "Review a recent paper with QED &#8599;")}</p>
 <section>
   <h2>Featured translations</h2>
   <div class="tgrid">{feat}</div>
@@ -467,6 +502,9 @@ def gen_about():
 <p>Cite the original publication, noting the English translation and this platform as the access point, e.g.: <em>Author (Year), “Original German title,” Archiv für Entwicklungsmechanik …; English translation, Vienna Vivarium in English.</em></p>
 <h2>Sources, data &amp; limits</h2>
 <p>Citation data (who cites each paper today) derive from <a href="https://openalex.org" target="_blank" rel="noopener">OpenAlex</a>. The modern literature on each paper's questions was retrieved once, at build time, from the <a href="https://consensus.app" target="_blank" rel="noopener">Consensus</a> API (June 2026); it shows what later work says on each paper’s subject and does not cite the papers. The assessments are careful readings, not a consensus of the field, and a research aid rather than a settled historical judgment. Portraits on the Authors page are public-domain images via Wikimedia Commons, credited in place. Corpus metadata and the assessments are part of the project's ongoing analysis and should be treated as scholarly working material; corrections, collaborations and contributions are welcome — <a href="contribute.html">get involved</a>.</p>
+<h2>QED Science</h2>
+<p>QED Science, a tool that reviews modern research papers, {QED_RELATIONSHIP}. It was not involved in the translations or assessments on this site.</p>
+<p>If you want to check a recent paper the way this site checks historical ones, you can {qed_link("about", "review a recent paper with QED &#8599;")}</p>
 </div>"""
     page("about.html", "About", "About", body)
 
@@ -1288,7 +1326,7 @@ function card(id){var p=P[id],Q=st.q.trim();
    +'<h3><a href="dossier/'+id+'.html">'+hl(esc(p.t),Q)+'</a></h3>'
    +'<p class="dm">'+hl(esc(p.au),Q)+' · '+p.y+(p.org?' · <em>'+hl(esc(p.org),Q)+'</em>':'')+'</p>'
    +'<p class="dv">'+hl(esc(p.v),Q)+'</p><p class="dw">'+hl(esc(p.w),Q)+'</p>'
-   +(p.op?'<p class="dop"><b>Open question.</b> '+esc(p.op)+'</p>':'')
+   +(p.op?'<p class="dop"><b>Open question.</b> '+esc(p.op)+'</p>'+(window.QEDOQ||''):'')
    +(offs?'<div class="doff">'+offs+'</div>':'')
    +'<div class="dlk">'+lk+'</div></article>';}
 function pass(p){var q=st.q.toLowerCase();
@@ -1369,7 +1407,10 @@ def gen_discover():
                 progs=[[i, t] for i, t in progs])
     os.makedirs(DATA, exist_ok=True)
     open(os.path.join(DATA, "discover.js"), "w", encoding="utf-8").write(
-        "window.DISCOVER=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";")
+        "window.DISCOVER=" + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";"
+        # the QED line shown under each open question on the Discover list (copy from the mockup)
+        + "window.QEDOQ=" + json.dumps('<p class="qedoq">' + qed_link(
+            "open_question", "Planning to test this? Review the recent papers on it with QED &#8599;") + '</p>') + ";")
     # slim cross-page index (Catalog, reader, analytics): id -> [standing, verdict, use, cites-by-era, offers]
     open(os.path.join(DATA, "assess.js"), "w", encoding="utf-8").write(
         "window.ASSESS=" + json.dumps({k: [p["s"], p["v"], p["u"], p["c"], p["o"]] for k, p in papers.items()},
@@ -1380,6 +1421,7 @@ def gen_discover():
                      for k, l, d in USE)
     off_li = "".join('<li><span class="oft oft-%s">%s</span></li>' % (k, html.escape(l)) for k, l in OFFERS)
     body = f"""
+<div class="dhead"><div class="dintro">
 <p class="kicker">The corpus in the light of later work</p>
 <h1>Discover</h1>
 <p class="lede dlede">Each of the {n} papers was read in full and set against what later work did with it. Three things are recorded for every paper:
@@ -1387,6 +1429,14 @@ def gen_discover():
 Most of these papers are cited today, if at all, as history or as an early instance of something now known;
 {n_none} have not been cited since 1990. The useful questions are narrower: which specific results still stand, which did not, and which were never settled.</p>
 <p class="dsdl"><a href="download.html#discover">&darr; Download these assessments (JSON, CSV)</a></p>
+</div>
+<aside class="qedcard" aria-label="Check a recent paper with QED Science">
+  <span class="qk">Reading newer work?</span>
+  <h2>Run the same check on a recent paper</h2>
+  <p>This page asks whether century-old results still hold. QED Science asks the same of papers published today. Add a paper or preprint and see how well its main claims are supported.</p>
+  {qed_link("discover_card", "Review a recent paper &#8599;", "qcbtn")}
+  <p class="qnote">QED Science is a separate tool and did not produce the assessments on this site.</p>
+</aside></div>
 <div class="entries" id="how-in">
   <button class="entry" data-e="open"><b>{n_open}</b><span class="et">Open questions worth testing</span><span class="ed">A specific point later work never settled, with a design that could settle it.</span></button>
   <button class="entry" data-e="hold"><b>{n_hold}</b><span class="et">Results that still stand</span><span class="ed">Established, or consistent with what is now known. Early instances, not necessarily the origin.</span></button>
@@ -1601,6 +1651,7 @@ def gen_dossier():
     {('<div class="offers">' + offers + '</div>') if offers else ''}
     <p class="stbasis">Assessed from {html.escape(basis)} · confidence: {html.escape(a.get('confidence') or '')} ·
       <a href="../rediscovery.html#how">how papers are assessed</a></p>
+    <p class="qedline">Following this question into current research? {qed_link("paper_page", "Review a recent paper with QED &#8599;")}</p>
   </section>"""
         # --- how current research uses it
         k = a.get("cites") or {}
@@ -2613,6 +2664,21 @@ nav a.on{color:var(--accent);font-weight:600}
 .getinv{display:inline-flex;align-items:center;gap:7px;margin-left:22px;background:#33485c;color:#fff;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:20px;text-decoration:none;white-space:nowrap;flex:0 0 auto;box-shadow:0 2px 8px rgba(29,39,51,.18);transition:background .2s,transform .2s}
 .getinv:hover{background:#1d2733;text-decoration:none;transform:translateY(-1px)}
 .hbtns{display:inline-flex;align-items:center;flex:0 0 auto}
+/* QED Science placements (approved mockup, Dec 2026) */
+.qedbtn{white-space:nowrap;letter-spacing:0}
+.qedline{margin:14px 0 0;padding-top:14px;border-top:1px solid var(--rule);font-size:15.5px;color:var(--ink)}
+.qedline a,.qedoq a{font-weight:600}
+.qedoq{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--rule);font-size:14.5px}
+.dhead{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap}
+.dintro{flex:1 1 480px;min-width:0}
+.qedcard{flex:0 1 380px;margin-top:28px;background:#fcfaf6;border:1px solid var(--rule);border-radius:14px;padding:22px 24px;display:flex;flex-direction:column;gap:10px}
+.qedcard .qk{font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.qedcard h2{margin:0;font-family:Georgia,serif;font-size:22px;line-height:1.25}
+.qedcard p{margin:0;font-size:15.5px;line-height:1.55}
+.qedcard .qcbtn{align-self:flex-start;display:inline-flex;align-items:center;min-height:44px;padding:0 18px;background:#33485c;color:#fff;border-radius:10px;font-weight:600;text-decoration:none}
+.qedcard .qcbtn:hover{background:#1d2733;text-decoration:none}
+.qedcard .qnote{font-size:13.5px;color:var(--muted);font-style:italic}
+@media(max-width:860px){.qedcard{flex-basis:100%;margin-top:0}}
 .qedbtn{display:inline-flex;align-items:center;gap:4px;margin-left:18px;border:1.5px solid #33485c;color:#33485c;background:transparent;font-size:13.5px;font-weight:600;letter-spacing:.04em;padding:7px 13px;border-radius:20px;text-decoration:none;white-space:nowrap;transition:background .2s,color .2s,transform .2s}
 .qedbtn:hover{background:#33485c;color:#fff;text-decoration:none;transform:translateY(-1px)}
 .qedbtn .qarrow{font-size:12px;line-height:1}

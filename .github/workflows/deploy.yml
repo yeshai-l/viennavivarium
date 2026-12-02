@@ -59,6 +59,13 @@ jobs:
           if [ -n "$big" ]; then echo "::error::Files over 25 MiB cannot be served by Cloudflare Pages:"; echo "$big"; exit 1; fi
           echo "files: $(find vivarium_site -type f | wc -l), size: $(du -sh vivarium_site | cut -f1)"
 
+      # Client wording still missing (see QED_RELATIONSHIP in gen_site.py): fine on previews, never in production.
+      - name: Block placeholders in production
+        if: github.ref == 'refs/heads/main'
+        run: |
+          if grep -rl "DESCRIBE THE ACTUAL RELATIONSHIP" vivarium_site; then
+            echo "::error::About page still has the QED relationship placeholder. Set QED_RELATIONSHIP in gen_site.py."; exit 1; fi
+
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
