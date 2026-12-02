@@ -284,8 +284,9 @@ def page(path, title, active, body, prefix="", head="", foot="", desc=None):
 </head><body>
 <header class="site"><div class="wrap nav">
 <a class="brand" href="{prefix}index.html"><span class="b1">Vienna Vivarium</span><span class="b2">the BVA corpus in English</span></a>
-<nav>{nav}</nav><span class="hbtns">{qed_link("header", 'Review a paper<span class="qarrow" aria-hidden="true">&#8599;</span>', "qedbtn")}<a class="getinv" href="{prefix}contribute.html"><span class="gi-dot"></span>Get involved</a></span></div></header>
-<script>(function(){{var n=document.querySelector("header.site nav"),a=n&&n.querySelector("a.on");if(a&&n.scrollWidth>n.clientWidth)n.scrollLeft+=a.getBoundingClientRect().left-n.getBoundingClientRect().left-(n.clientWidth-a.offsetWidth)/2;}})();</script>
+<button class="mtoggle" type="button" aria-expanded="false" aria-controls="sitemenu" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path class="mt-o" d="M3 6h16M3 11h16M3 16h16"/><path class="mt-x" d="M5 5l12 12M17 5L5 17"/></svg></button>
+<nav id="sitemenu">{nav}</nav><span class="hbtns">{qed_link("header", 'Review a paper<span class="qarrow" aria-hidden="true">&#8599;</span>', "qedbtn")}<a class="getinv" href="{prefix}contribute.html"><span class="gi-dot"></span>Get involved</a></span></div></header>
+<script>(function(){{var h=document.querySelector("header.site"),b=h.querySelector(".mtoggle");function st(o){{h.classList.toggle("open",o);b.setAttribute("aria-expanded",o?"true":"false");}}b.addEventListener("click",function(){{st(!h.classList.contains("open"));}});document.addEventListener("keydown",function(e){{if(e.key==="Escape"&&h.classList.contains("open")){{st(false);b.focus();}}}});matchMedia("(min-width:761px)").addEventListener("change",function(m){{if(m.matches)st(false);}});}})();(function(){{var h=document.querySelector("header.site");function sh(){{document.documentElement.style.setProperty("--hdr",h.offsetHeight+"px");}}sh();if(window.ResizeObserver)new ResizeObserver(sh).observe(h);else addEventListener("resize",sh);}})();(function(){{var n=document.querySelector("header.site nav"),a=n&&n.querySelector("a.on");if(a&&n.scrollWidth>n.clientWidth)n.scrollLeft+=a.getBoundingClientRect().left-n.getBoundingClientRect().left-(n.clientWidth-a.offsetWidth)/2;}})();</script>
 <main class="wrap">{body}</main>
 <footer class="site"><div class="wrap">
 <p>Biologische Versuchsanstalt (the “Vivarium”), Vienna · {STATS['papers']} papers, {STATS['y0']}–{STATS['y1']} · {STATS['trans']} English translations.</p>
@@ -1724,9 +1725,9 @@ footer.site{margin-top:0}
 /* overflow-x:clip, NOT overflow:hidden: hidden would make the stage the sticky
    container and push the breadcrumb bar 62px down instead of pinning it */
 .tstage{--ink:#ece6d8;--dim:#a8a192;--line:rgba(236,230,216,.14);--bg:#121418;--paper:#e9e0cb;
-  position:relative;background:var(--bg);color:var(--ink);min-height:calc(100vh - 63px);overflow-x:clip}
+  position:relative;background:var(--bg);color:var(--ink);min-height:calc(100vh - var(--hdr,63px));overflow-x:clip}
 .tstage a,.tstage a:hover{color:inherit;text-decoration:none}
-.tcrumbs{position:sticky;top:63px;z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;
+.tcrumbs{position:sticky;top:var(--hdr,63px);z-index:30;display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;
   padding:11px 22px;font:500 13.5px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   background:rgba(18,20,24,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .tcrumbs button{all:unset;cursor:pointer;color:var(--dim);padding:3px 7px;border-radius:6px;transition:color .2s,background .2s}
@@ -2781,7 +2782,7 @@ footer.site p{margin:.3em 0}
 .tablewrap{border:1px solid var(--rule);border-radius:10px;background:var(--card)}
 table#cat{border-collapse:collapse;width:100%;font-size:13.5px}
 #cat th,#cat td{text-align:left;padding:8px 9px;border-bottom:1px solid var(--rule);vertical-align:top}
-#cat th{position:sticky;top:62px;z-index:5;background:var(--card);font-size:12.5px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);cursor:default;box-shadow:0 1px 0 var(--rule)}
+#cat th{position:sticky;top:calc(var(--hdr,63px) - 1px);z-index:5;background:var(--card);font-size:12.5px;letter-spacing:.03em;text-transform:uppercase;color:var(--muted);cursor:default;box-shadow:0 1px 0 var(--rule)}
 #cat td.num,#cat th.num{text-align:right}
 #cat tr:hover td{background:#fbf8f2}
 #cat tbody tr{cursor:pointer}
@@ -2865,6 +2866,8 @@ td.meth{font-size:12.5px;color:#4a463f}
 .text h2{font-size:21px;margin-top:1.5em}.text h3{font-size:17px}
 .text img{max-width:100%;height:auto;display:block;margin:14px auto;border:1px solid var(--rule);background:#fff;padding:4px}
 .text table{border-collapse:collapse;margin:14px 0;font-size:14px;display:block;overflow-x:auto;max-width:100%;width:max-content}
+.text{overflow-wrap:break-word}
+.text math[display=block]{max-width:100%;overflow-x:auto;overflow-y:hidden}
 .text th,.text td{border:1px solid var(--rule);padding:5px 9px}
 .text blockquote{border-left:3px solid var(--rule);margin:14px 0;padding:4px 16px;color:#534e46;background:#fbf8f2}
 .toc{align-self:start;position:static}
@@ -2913,10 +2916,28 @@ a.stc:hover{text-decoration:none;filter:brightness(1.12)}
 #cat td.num .usec{min-width:34px;text-align:center}
 footer.site .disclaimer{font-size:12.5px;line-height:1.55;color:#6f6a61;border-left:3px solid #d8cfbe;padding:2px 0 2px 11px;margin:12px 0;max-width:100ch}
 footer.site .disclaimer b{color:#4a463f}
-@media(max-width:860px){.cols{grid-template-columns:1fr}.toc{position:static}.charts{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.rpanes{grid-template-columns:1fr}nav a{margin-left:12px}.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}#cat th{position:static}}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.toc{position:static}.charts{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.rpanes{grid-template-columns:1fr}nav a{margin-left:12px}.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}#cat th{position:static}}
 .dsdl{margin:-4px 0 18px;font-size:14px}.dsdl a{font-weight:600}
 header.site .wrap{max-width:1200px}
 @media(max-width:1200px){header.site .nav{height:auto;flex-wrap:wrap;padding-top:9px;row-gap:3px}header.site nav{order:3;flex:1 0 100%;display:flex;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:3px 0 9px}header.site nav::-webkit-scrollbar{display:none}header.site nav a{margin:0 18px 0 0;flex:0 0 auto}}
+/* menu toggle: phones get brand + menu button; the panel holds both header buttons, then the nav */
+.mtoggle{display:none}
+@media(max-width:1200px) and (min-width:761px) and (pointer:coarse){header.site nav a{padding:10px 0}.qedbtn,.getinv{min-height:44px}}
+@media(max-width:760px){
+header.site .nav{flex-wrap:wrap;align-items:center;min-height:60px;padding-top:0;padding-bottom:0;row-gap:0}
+header.site .brand{padding:6px 0}
+.mtoggle{display:inline-flex;align-items:center;justify-content:center;margin:0 -10px 0 auto;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer}
+.mtoggle:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.mtoggle svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.mtoggle .mt-x,header.site.open .mtoggle .mt-o{display:none}
+header.site.open .mtoggle .mt-x{display:inline}
+header.site nav,header.site .hbtns{display:none}
+header.site.open .nav{max-height:100vh;max-height:100dvh;overflow-y:auto;overscroll-behavior:contain}
+header.site.open .hbtns{display:flex;order:3;flex:1 0 100%;gap:10px;padding:4px 0 14px}
+header.site.open .hbtns .qedbtn,header.site.open .hbtns .getinv{flex:1 1 0;justify-content:center;min-height:44px;margin:0;padding:0 10px;font-size:14.5px}
+header.site.open nav{display:flex;flex-direction:column;order:4;flex:1 0 100%;overflow:visible;white-space:normal;padding:0 0 10px}
+header.site.open nav a{display:flex;align-items:center;min-height:46px;margin:0;padding:0 2px;font-size:16px;border-top:1px solid var(--rule)}
+}
 """
     os.makedirs(os.path.join(SITE, "assets"), exist_ok=True)
     open(os.path.join(SITE, "assets", "style.css"), "w", encoding="utf-8").write(css)
