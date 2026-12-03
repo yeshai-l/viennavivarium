@@ -1,6 +1,6 @@
 # Vienna Vivarium in English: takeover, hosting and deployment plan
 
-## Status (Dec 2, 2026), read this first
+## Status (Dec 3, 2026), read this first
 | Step | State |
 |---|---|
 | 1. Ownership | Done. Repo `yeshai-l/viennavivarium` (public), Eran's history kept, baseline tag `baseline-eran-4c0646d`. |
@@ -55,7 +55,7 @@ viennavivarium.com/dl/site.zip, /dl/research.zip  ──Cloudflare redirect rule
 6. **Mobile pass** in Ship Studio (Dec 5–8): QA every page type at 375/390/768/1024; CSS-only fixes (nav → menu, catalog table horizontal scroll/card view, reader stacking, wide tables in scroll boxes).
 7. **Staging Dec 9**: `staging` branch → `staging.viennavivarium.pages.dev` (optionally `staging.viennavivarium.com` behind Cloudflare Access) to client.
 8. **DNS** (by Dec 11, not launch day): add zone to Cloudflare (free), import and **verify all existing GoDaddy DNS records (especially MX/email, verification TXT)**, client changes nameservers at GoDaddy (registration stays there), attach `viennavivarium.com` + `www` redirect to the Pages project, add `/dl/*` redirect rules. Propagation can take up to 24–48 h.
-9. **Launch Dec 15 QA → Dec 16**: full link check (internal + external + downloads), form test, mobile check, Lighthouse; merge `staging` → `main` before 9:00 Israel. Ask Eran to point the github.io site at the new domain (banner/meta-refresh) to avoid duplicate copies.
+9. **Launch Dec 15 QA → Dec 16**: full link check (internal + external + downloads), form test, mobile check, Lighthouse; merge `staging` → `main` before 9:00 Israel. Once viennavivarium.com is live, tell Eran to switch on the github.io redirect (agreed Dec 3, every page → same page on the new domain); offer him ready-made redirect pages.
 
 ## Deliverables written after approval (in the project folder, then committed to the repo)
 - `DEPLOYMENT_PLAN.md`: this plan, client-ready, with the open-questions list.
@@ -66,7 +66,7 @@ viennavivarium.com/dl/site.zip, /dl/research.zip  ──Cloudflare redirect rule
 2. About disclosure: the actual QED–project relationship wording (mockup placeholder).
 3. ~~Form: who receives "Get involved" submissions?~~ **Answered Dec 2 (Eran):** stays with Eran's Formspree until at least January; after that, agreed with QED. Still open: which public contact email replaces eran.witz@gmail.com (the "Prefer email?" link on Get involved), and the privacy notice must say submissions go to Eran / Formspree for now.
 4. Privacy notice: client supplies or approves the text (we can draft, they sign off).
-5. Eran: is he formally handing over, and will he redirect/retire the github.io copy after launch? Credit lines stay as they are?
+5. Eran. **Answered Dec 3:** (a) after launch he will redirect every page of the github.io copy to the same page on viennavivarium.com; he does it when we tell him, only once the domain is live (never to the temporary `*.pages.dev` address). (b) He keeps the editorial role for the beginning; longer term not yet clear. His edits must go into our repo (his repo is a separate copy and does not feed the site). Repo access for him: on hold until Yeshai confirms he wants it; before adding him, protect `main` (PR-only) and build the content guard, since a personal-account collaborator can push to any branch including `main` (production). Pull requests from a fork need no access. Still open: credit lines stay as they are?
 6. Rights: the README itself flags confirming the right to host the German PDFs (e.g. Paul Weiss d. 1989, so 1923–30 papers likely still in copyright in the EU) and that no reuse licence is set. Client/Oded to confirm before launch on their domain.
 7. Mockup's Discover board omits "Analytics" and "Downloads" from the nav, while the Home board keeps them. Is that intentional or just a mockup shortcut?
 8. "How to cite" and dataset URLs will change from github.io to viennavivarium.com. We treat this as URL, not content. Confirm.
