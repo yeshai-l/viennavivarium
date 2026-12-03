@@ -2473,7 +2473,9 @@ def render_md(slug):
                 lines[i] = ""
             break
     txt = "\n".join(lines)
-    out = subprocess.run(["pandoc", "-f", "markdown", "-t", "html5", "--no-highlight"],
+    # --mathml: formulas as MathML, which browsers draw natively; without it pandoc leaves
+    # fractions and similar as raw TeX ($\frac{S}{K}$) on the page
+    out = subprocess.run(["pandoc", "-f", "markdown", "-t", "html5", "--no-highlight", "--mathml"],
                          input=txt, capture_output=True, text=True)
     frag = out.stdout
     frag = frag.replace('src="figures/', 'src="../figures/')
