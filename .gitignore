@@ -18,6 +18,7 @@
 !/translations_full
 !/articles
 !/tools
+!/vendor
 
 # Within the kept folders, drop noise:
 **/__pycache__/

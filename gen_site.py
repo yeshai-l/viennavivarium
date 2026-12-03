@@ -486,7 +486,7 @@ def gen_analytics():
 <p class="note muted">Assessments from the September 2026 review — definitions on <a href="rediscovery.html#how">Discover</a>. Citing works via OpenAlex; “authors in this corpus” means citing works written by someone who also published in the series, so roughly the institute citing itself.</p>
 """
     page("analytics.html", "Analytics", "Analytics", body,
-         head='<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>',
+         head='<script src="assets/chart.umd.js"></script>',  # vendor/chart.js-4.4.1, served by the site itself
          foot='<script src="data/catalog.js"></script><script src="data/assess.js"></script><script src="assets/analytics.js"></script>')
 
 # ---------------------------------------------------------------- about
@@ -2647,6 +2647,9 @@ def copy_assets():
     if os.path.exists(vend):
         os.makedirs(os.path.join(SITE, "assets"), exist_ok=True)
         shutil.copyfile(vend, os.path.join(SITE, "assets", "d3.v7.min.js"))
+    # Chart.js for the Analytics page (vendor/README.md): no request to a third-party CDN
+    os.makedirs(os.path.join(SITE, "assets"), exist_ok=True)
+    shutil.copyfile(os.path.join(ROOT, "vendor", "chart.js-4.4.1", "chart.umd.js"), os.path.join(SITE, "assets", "chart.umd.js"))
     imgsrc = os.path.join(ROOT, "legacy_data", "img")
     if os.path.isdir(imgsrc):
         for root, _dirs, files in os.walk(imgsrc):
