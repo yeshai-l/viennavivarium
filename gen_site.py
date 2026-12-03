@@ -517,8 +517,44 @@ def gen_about():
     page("about.html", "About", "About", body)
 
 # ---------------------------------------------------------------- privacy notice
+# Shown on privacy.html only while PRIVACY_HTML is empty: what the client's notice has to cover,
+# so the team can write or check it. Facts as checked in the code on Dec 3, 2026; update them if
+# the form, tracking or hosting change. Never deployed to production (CI blocks the TODO marker).
+PRIVACY_TODO_NOTES = """
+<div class="todo">
+<p><b>[TODO: client wording: privacy notice]</b></p>
+<p>Notes for the team, not for visitors. They disappear when the client's text goes into
+<code>PRIVACY_HTML</code> in <code>gen_site.py</code>. The final notice needs to cover:</p>
+<ol>
+<li><b>Who is responsible.</b> The name and contact details of whoever runs the site (the data
+controller), and an address for privacy questions. To decide: QED Science, the project, or Eran Horowitz.</li>
+<li><b>The Get involved form.</b> What it collects: name, email, affiliation (optional), the ways of
+getting involved that were ticked, and the message. Why: to reply. It is sent through Formspree, a US
+service, so the data leaves the EU. Messages currently go to Eran Horowitz (until at least January
+2027, then as agreed with QED). How long messages are kept.</li>
+<li><b>The "Prefer email?" address</b> on the Get involved page: those emails go straight to that inbox
+(at present eran.witz@gmail.com).</li>
+<li><b>Counting clicks on QED links</b> (only once QED's Mixpanel token is set; off today). A click on a
+link to QED Science sends Mixpanel one event with the link's placement and the page's path. No cookies,
+no local storage, no visitor ID; Mixpanel receives the request but is told not to work out a location
+from the IP address. Server: Mixpanel EU (to confirm with QED). QED links also carry
+<code>utm_</code> tags, so QED can see that a visitor came from this site.</li>
+<li><b>Hosting.</b> Cloudflare Pages serves the site and processes visitors' IP addresses and request
+details to deliver the pages. The large downloads (<code>/dl/</code> links) are served by GitHub, which
+sees the IP address of whoever downloads.</li>
+<li><b>Cookies and storage.</b> The site sets no cookies and uses no browser storage, and loads no
+third-party scripts, fonts or images. Say so; no cookie banner is needed while that holds.</li>
+<li><b>Links to other sites.</b> consensus.app, DOI links to publishers, Wikipedia, OpenAlex, QED
+Science: their own policies apply once a visitor follows a link.</li>
+<li><b>Visitors' rights</b> under the GDPR: access, correction, deletion, objection, and complaint to a
+data-protection authority, and how to make a request.</li>
+<li><b>Date</b> of the notice and how changes will be announced.</li>
+</ol>
+</div>"""
+
+
 def gen_privacy():
-    text = PRIVACY_HTML or '<p class="todo">[TODO: client wording: privacy notice]</p>'
+    text = PRIVACY_HTML or PRIVACY_TODO_NOTES
     page("privacy.html", "Privacy notice", "", '<h1>Privacy notice</h1>\n<div class="prose">' + text + "</div>")
 
 # ---------------------------------------------------------------- get involved
@@ -2741,7 +2777,8 @@ footer.site{margin-top:60px;border-top:1px solid var(--rule);padding:26px 0;font
 footer.site p{margin:.3em 0}
 footer.site .flegal{margin-top:14px;font-size:12.5px}
 footer.site .flegal a{color:var(--muted)}
-.prose .todo{background:#fbf2dd;border:1px dashed #c9a85a;border-radius:8px;padding:10px 14px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
+.prose .todo{background:#fbf2dd;border:1px dashed #c9a85a;border-radius:8px;padding:12px 18px;font-size:15px}
+.prose .todo ol{padding-left:1.3em}.prose .todo li{margin:.45em 0}
 /* footer download button (target: download.html) */
 .fdl{margin-top:18px !important}
 .dlbtn{display:inline-flex;align-items:baseline;gap:9px;flex-wrap:wrap;background:var(--card);border:1px solid #cdc4b1;border-radius:9px;padding:11px 18px;color:var(--ink);font-size:14.5px;font-weight:600;text-decoration:none}
