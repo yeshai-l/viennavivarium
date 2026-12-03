@@ -28,8 +28,15 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install pandoc
-        run: sudo apt-get update && sudo apt-get install -y pandoc
+      # Pinned: pandoc versions render the translations differently (math, roman-numeral dates,
+      # quotes), and Ubuntu's own package changes with the runner image. Keep the version and
+      # checksum in step with PANDOC_VERSION in tools/content_guard.py.
+      - name: Install pandoc 3.7.0.2
+        run: |
+          curl -sSL -o /tmp/pandoc.deb https://github.com/jgm/pandoc/releases/download/3.7.0.2/pandoc-3.7.0.2-1-amd64.deb
+          echo "4db8bad3d9f8451a3d52171664f3c58b08af6450fbd54a28dd05f6b00b0bbb04  /tmp/pandoc.deb" | sha256sum -c -
+          sudo apt-get update && sudo apt-get install -y /tmp/pandoc.deb
+          pandoc --version | head -1
 
       # WeasyPrint typesets the English PDFs; it needs Pango, and the PDFs use the
       # Liberation and DejaVu fonts. Usually already on the runner image.
@@ -40,6 +47,21 @@ jobs:
 
       - name: Install Python deps
         run: pip install openpyxl pillow weasyprint==70.0
+
+      # Content guard: fails the build if a protected source file (translations_full, articles,
+      # legacy_data, the xlsx) or the visible text of any page changed without the manifests in
+      # tools/content_guard/ being updated in the same commit. On failure it prints the text
+      # changes since the previous push. Approving a change: see CLAUDE.md, section 1.
+      - name: Content guard
+        run: |
+          if ! python tools/content_guard.py check; then
+            before="${{ github.event.before }}"
+            if [ -n "$before" ] && [ "$before" != "0000000000000000000000000000000000000000" ] \
+               && git fetch --quiet --depth=1 origin "$before"; then
+              python tools/content_guard.py diff-ref "$before" || true
+            fi
+            exit 1
+          fi
 
       # make_pdfs.py writes vivarium_site/pdf/<page>.pdf, the English translation with every
       # figure where the original prints it (~4 min). gen_site.py then links each reading page's

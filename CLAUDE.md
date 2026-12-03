@@ -24,7 +24,18 @@ You **may** change, in `gen_site.py`:
 
 If a requested change would alter existing text, **stop and ask**. When in doubt, ask.
 
-The CI **content guard** (`tools/content_guard.py`, once added) fails the build if protected files change, and prints a text diff of every page against the baseline. A diff in existing prose is a bug unless the user approved it.
+The **content guard** (`tools/content_guard.py`) runs in CI on every push and fails the build (no deploy) if:
+- any protected source file changes, is added or is removed (SHA-256 manifest `tools/content_guard/sources.sha256`), or
+- the visible text of any built page, or the data the JS pages render from, changes (`tools/content_guard/pages.sha256`, hashed from a light build).
+
+On failure CI prints the text changes since the previous push. A change in existing prose is a bug unless the user approved it.
+
+Run it locally before every commit that touches `gen_site.py` or `build_site.py`:
+```bash
+python3 tools/content_guard.py check              # ~45 s: clean light build, then compare
+python3 tools/content_guard.py diff-ref origin/staging   # what text changed vs a branch or commit
+```
+**Approving a change** (only with the user's written approval, quoting the change): run `python3 tools/content_guard.py approve` and commit the two manifests **in the same commit** as the change, saying in the message who approved what. Changes that alter no text (CSS, layout, JS behaviour) pass without approval. Never run `approve` just to make a failing check pass.
 
 ---
 
@@ -47,11 +58,11 @@ Search for a string with grep rather than trusting line numbers. They drift.
 
 ### Local preview
 ```bash
-brew install pandoc                             # gen_site.py renders every translation with pandoc
 pip install openpyxl pillow weasyprint==70.0     # weasyprint only for make_pdfs.py
-python3 build_site.py && python3 gen_site.py && python3 -m http.server -d vivarium_site 8000
+python3 tools/content_guard.py check             # also downloads the pinned pandoc and makes a light build
+python3 -m http.server -d vivarium_site 8000
 ```
-Then open http://localhost:8000. The light build copies only 7 German PDFs; `FULL_PDFS=1 python3 gen_site.py` copies all 175. English PDF buttons appear only for PDFs that `make_pdfs.py` built.
+Then open http://localhost:8000. **pandoc is pinned to 3.7.0.2** (CI and the guard). Other versions render the translations differently (math, roman-numeral dates, quotes), so a `brew install pandoc` build is not what production shows. To build by hand with the pinned one: `PATH=~/.cache/vivarium-pandoc/3.7.0.2:$PATH python3 build_site.py && python3 gen_site.py`. To change the version, change it in both `tools/content_guard.py` and `.github/workflows/deploy.yml`; that changes rendering, so the guard will fail and the diff needs the user's approval. The light build copies only 7 German PDFs; `FULL_PDFS=1 python3 gen_site.py` copies all 175. English PDF buttons appear only for PDFs that `make_pdfs.py` built.
 
 ---
 

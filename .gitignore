@@ -17,6 +17,7 @@
 !/legacy_data
 !/translations_full
 !/articles
+!/tools
 
 # Within the kept folders, drop noise:
 **/__pycache__/
