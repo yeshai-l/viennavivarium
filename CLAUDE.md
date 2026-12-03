@@ -76,6 +76,7 @@ branch push ─► GitHub Actions ─► build ─► content guard ─► wrang
 - `main` also rebuilds the download zips and replaces the assets on the GitHub Release `latest`. Public links go through `/dl/...` redirects (the `_redirects` file), so the files can move without changing links on the site.
 - Cloudflare Pages serves pages without `.html` (`/catalog.html` redirects to `/catalog`). The site's own links keep `.html` and work.
 - Never push straight to `main` near launch. Work on a branch, check the preview URL, then merge.
+- **Link check** of a deployed copy: `python3 tools/link_check.py [URL] [--internal-only]` (default URL is staging). Internal links, `#anchors`, `/dl/` redirects, external links (DOIs at doi.org only), and whether viennavivarium.com links serve this site yet. Exits 1 only on internal problems. Full run ~12 min, `--internal-only` ~45 s. Not in CI. Run it after deploys that change links, and in launch week.
 
 Hosting: Cloudflare Pages free tier. Limits are 20,000 files and 25 MiB per file; we're at ~2,000 files with a 16.5 MB max. A new file larger than 25 MiB will fail the deploy, so it belongs in the Release instead.
 
