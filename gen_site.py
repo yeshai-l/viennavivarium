@@ -208,6 +208,12 @@ def qed_link(placement, text, cls=""):
 # CI refuses to deploy main while this placeholder is still in place.
 QED_RELATIONSHIP = "[DESCRIBE THE ACTUAL RELATIONSHIP, e.g. supports this project’s visibility]"
 
+# Privacy notice (privacy.html, linked from the footer): the wording comes from the client.
+# Paste their approved text here as HTML, verbatim. While it is empty the page shows a marked
+# placeholder, and CI refuses to deploy main. It must cover the Get involved form (Formspree,
+# messages go to Eran Horowitz until at least January 2027) and the cookieless QED click count.
+PRIVACY_HTML = ""                        # TODO(client): privacy notice wording
+
 MIXPANEL_TOKEN = ""                      # TODO(client): QED's Mixpanel project token
 MIXPANEL_HOST = "https://api-eu.mixpanel.com"   # use https://api.mixpanel.com if QED's project is US-resident
 def qed_tracker():
@@ -293,6 +299,7 @@ def page(path, title, active, body, prefix="", head="", foot="", desc=None):
 <p class="muted">An orientation platform for researchers. Translations and corpus analysis are scholarly working documents; cite the original alongside the translation. Corrections, collaborations and contributions are welcome — <a href="{prefix}contribute.html">get involved</a>.</p>
 <p class="disclaimer"><b>Please note.</b> These papers are historical documents, reproduced for study, not as endorsements, and we are not responsible for their content. Some data may be wrong or harmful: early twentieth-century science sometimes used methods and arguments that would be considered unscientific or harmful today. The translations and assessments on this site may also contain errors.</p>
 <p class="fdl"><a class="dlbtn" href="{prefix}download.html"><span class="dlarrow">&darr;</span> Download the data and the corpus<small>every dataset as JSON or CSV, the translations and the German originals · {SNAPSHOT_DATE}</small></a></p>
+<p class="flegal"><a href="{prefix}privacy.html">Privacy notice</a></p>
 </div></footer>{foot}{qed_tracker()}</body></html>"""
     with open(os.path.join(SITE, path), "w", encoding="utf-8") as f:
         f.write(doc)
@@ -508,6 +515,11 @@ def gen_about():
 <p>If you want to check a recent paper the way this site checks historical ones, you can {qed_link("about", "review a recent paper with QED &#8599;")}</p>
 </div>"""
     page("about.html", "About", "About", body)
+
+# ---------------------------------------------------------------- privacy notice
+def gen_privacy():
+    text = PRIVACY_HTML or '<p class="todo">[TODO: client wording: privacy notice]</p>'
+    page("privacy.html", "Privacy notice", "", '<h1>Privacy notice</h1>\n<div class="prose">' + text + "</div>")
 
 # ---------------------------------------------------------------- get involved
 def gen_contribute():
@@ -2724,6 +2736,9 @@ nav a.on{color:var(--accent);font-weight:600}
 @media(max-width:760px){.cgrid{grid-template-columns:1fr}.cform .opt-row{grid-template-columns:1fr}.chero h1{font-size:27px}}
 footer.site{margin-top:60px;border-top:1px solid var(--rule);padding:26px 0;font-size:13.5px;color:var(--muted)}
 footer.site p{margin:.3em 0}
+footer.site .flegal{margin-top:14px;font-size:12.5px}
+footer.site .flegal a{color:var(--muted)}
+.prose .todo{background:#fbf2dd;border:1px dashed #c9a85a;border-radius:8px;padding:10px 14px;font-family:ui-monospace,Menlo,monospace;font-size:14px}
 /* footer download button (target: download.html) */
 .fdl{margin-top:18px !important}
 .dlbtn{display:inline-flex;align-items:baseline;gap:9px;flex-wrap:wrap;background:var(--card);border:1px solid #cdc4b1;border-radius:9px;padding:11px 18px;color:var(--ink);font-size:14.5px;font-weight:600;text-decoration:none}
@@ -2954,8 +2969,8 @@ header.site.open nav a{display:flex;align-items:center;min-height:46px;margin:0;
 .tocbox a{display:flex;align-items:center;min-height:44px;padding:0}
 #cat td:last-child a{display:inline-flex;align-items:center;min-height:44px}
 .dsmain summary{padding:12px 0}
-a.stc,.alink,.kicker a,.cnredis,.dsdl a,.exrow .reset{position:relative;display:inline-block}
-a.stc::after,.alink::after,.kicker a::after,.cnredis::after,.dsdl a::after,.exrow .reset::after{content:"";position:absolute;top:min(0px,calc(50% - 22.5px));bottom:min(0px,calc(50% - 22.5px));left:min(0px,calc(50% - 22.5px));right:min(0px,calc(50% - 22.5px))}
+a.stc,.alink,.kicker a,.cnredis,.dsdl a,.exrow .reset,footer.site .flegal a{position:relative;display:inline-block}
+a.stc::after,.alink::after,.kicker a::after,.cnredis::after,.dsdl a::after,.exrow .reset::after,footer.site .flegal a::after{content:"";position:absolute;top:min(0px,calc(50% - 22.5px));bottom:min(0px,calc(50% - 22.5px));left:min(0px,calc(50% - 22.5px));right:min(0px,calc(50% - 22.5px))}
 }
 """
     os.makedirs(os.path.join(SITE, "assets"), exist_ok=True)
@@ -3117,7 +3132,7 @@ def main():
     write_css(); write_js()
     open(os.path.join(DATA, "site.js"), "w").write("window.SITE=" + json.dumps({"fullPdfs": FULL}) + ";")
     open(os.path.join(SITE, ".nojekyll"), "w").write("")
-    gen_index(); gen_catalog(); gen_translations(); gen_legacy(); gen_analytics(); gen_about(); gen_reader(); gen_contribute(); gen_download(*gen_data_downloads())
+    gen_index(); gen_catalog(); gen_translations(); gen_legacy(); gen_analytics(); gen_about(); gen_privacy(); gen_reader(); gen_contribute(); gen_download(*gen_data_downloads())
     gen_citations(); gen_methodology(); gen_discover(); gen_dossier(); gen_authors(); gen_reading_pages(); copy_assets()
     gen_tour()  # after copy_assets: it thumbnails figures/portraits that copy_assets puts in place
     print("Generated site at", SITE, "| FULL_PDFS =", FULL)
