@@ -94,17 +94,17 @@ Hosting: Cloudflare Pages free tier. Limits are 20,000 files and 25 MiB per file
 ## 5. QED placement and tracking
 
 QED moved out of being a header brand link and into contextual placements (approved mockup, Dec 1):
-1. **Header button** labelled "Review a paper ↗" (next to "Get involved"). The mockup said "Review a recent paper"; shortened Dec 2 so the header fits on one row.
+1. **Header button** labelled "Review a paper with QED" (next to "Get involved"), Yeshai's wording, Dec 7. The mockup said "Review a recent paper ↗"; it was "Review a paper ↗" Dec 2–7.
 2. **Discover page**: a QED card beside the intro, plus one line inside each "Open question" box.
 3. **Paper pages**: one line at the end of "Where this paper stands today".
 4. **Home**: one line under the stats row.
-5. **About**: a "QED Science" disclosure (wording from the client, still pending).
+5. **About**: a "QED Science" section: the company description supplied by Yeshai (Dec 7, linking qedscience.com), then the "review a recent paper" line. The mockup's relationship sentence and its placeholder were removed (Dec 7).
 
-Every link to QED carries UTMs:
+Every link to QED carries one tag (changed Dec 7 from a full UTM set, Yeshai's decision):
 ```
-?utm_source=viennavivarium&utm_medium=referral&utm_campaign=bva_launch&utm_content=<placement>
+?utm_campaign=BVA2026
 ```
-`<placement>` is one of: `header`, `discover_card`, `open_question`, `paper_page`, `home_stats`, `about`.
+Build every QED link with `qed_link(placement, text)` in `gen_site.py` (pass `url=` for a different QED address). The placement goes in a `data-qed` attribute for the click tracker, not in the URL. `<placement>` is one of: `header`, `discover_card`, `open_question`, `paper_page`, `home_stats`, `about`.
 
 Mixpanel runs **cookieless**: `persistence` disabled, no cookies, `ip: false`. It sends one `qed_link_click` event with `placement` and `page` when a QED link is clicked. Don't add identifying properties, and don't switch to cookie-based tracking without a consent banner. That's a client decision.
 
@@ -112,7 +112,7 @@ Mixpanel runs **cookieless**: `persistence` disabled, no cookies, `ip: false`. I
 
 ## 6. Mobile QA checklist
 
-The CSS has breakpoints at 1200 (header switches to two rows, nav on its own scrolling line), 860, 760, 680 and 600 px. The header container is 1200 px wide, the page body 1080 px. The one-row header needs ~1,120 px; if you add nav items or lengthen a header label, re-check it at 1201 px. Check each page type at **375, 390, 768 and 1024 px**: Home, Tour, Catalog, Translations, Discover, Authors, Analytics, Downloads, About, Get involved, one paper page, one dossier, the German reader (single and side-by-side).
+The CSS has breakpoints at 1260 (header switches to two rows, nav on its own scrolling line), 860, 760, 680 and 600 px. The header container is 1240 px wide, the page body 1080 px. The one-row header needs ~1,215 px (Dec 7, after the longer QED label); if you add nav items or lengthen a header label, re-check it at 1261 px and with a 17 px (Windows) scrollbar. Check each page type at **375, 390, 768 and 1024 px**: Home, Tour, Catalog, Translations, Discover, Authors, Analytics, Downloads, About, Get involved, one paper page, one dossier, the German reader (single and side-by-side).
 
 Watch for:
 - Nav: 9 items + 2 buttons. It needs a menu toggle on phones.
@@ -128,6 +128,6 @@ Fixes are **CSS/structure only**. Never cut or hide content to make it fit.
 ## 7. Other things to know
 
 - Forms: "Get involved" posts to Formspree via JS (`FORM_ENDPOINT`). The destination inbox is a client decision.
-- A privacy notice page is required (form + analytics). The text comes from the client.
+- Privacy notice (`privacy.html`, `PRIVACY_HTML` in `gen_site.py`): generated Dec 7 at the team's request (Eran Horowitz as data controller, no fixed retention period); the team may edit it later. Keep it true: update it when the form, its recipient, the contact email, tracking or hosting change.
 - Rights: hosting the German PDFs and translations is subject to the client's rights confirmation. Don't add or remove PDFs.
 - See `DEPLOYMENT_PLAN.md` for the full plan, timeline and open questions.
