@@ -152,6 +152,10 @@ NAV = [("index.html", "Home"), ("tour.html", "Tour"), ("catalog.html", "Catalog"
 SITE_URL = "https://viennavivarium.com/"
 REPO_URL = "https://github.com/yeshai-l/viennavivarium"   # source repo (public)
 import time as _time
+# The date stamped into pages and datasets. SOURCE_DATE_EPOCH (the reproducible-builds convention)
+# fixes it: the content guard builds with a fixed date, so dates in page text never look like build dates.
+_BUILD_TM = (_time.gmtime(int(os.environ["SOURCE_DATE_EPOCH"])) if os.environ.get("SOURCE_DATE_EPOCH")
+             else _time.localtime())
 BUILD_ID = _time.strftime("%Y%m%d%H%M")  # cache-buster for the stylesheet: GitHub Pages serves assets with max-age=600
 
 # --- Get-involved form -------------------------------------------------------
@@ -174,7 +178,7 @@ FAVICON = ("data:image/svg+xml," + "%3Csvg xmlns='http://www.w3.org/2000/svg' vi
 # soft limit and the site alone is already ~680 MB (with the English PDFs).
 # The tag and filenames are fixed, so these URLs never need updating; the date
 # below is stamped at build time and therefore always matches what CI uploaded.
-SNAPSHOT_DATE = _time.strftime("%d %B %Y").lstrip("0")
+SNAPSHOT_DATE = _time.strftime("%d %B %Y", _BUILD_TM).lstrip("0")
 # The page links to stable /dl/ addresses on our own domain; _redirects (written below)
 # forwards them to wherever the files actually live, so moving them (e.g. to R2 or to
 # another GitHub owner) only changes DL_TARGETS, never the links on the site.
@@ -793,7 +797,7 @@ def gen_data_downloads():
     Returns the dataset list the Downloads page renders."""
     import csv, zipfile
     os.makedirs(DL_DIR, exist_ok=True)
-    built = _time.strftime("%Y-%m-%d")
+    built = _time.strftime("%Y-%m-%d", _BUILD_TM)
     cat_by_id = {c["id"]: c for c in catalog}
     tr_by_id = {t["id"]: t for t in translations}
     prog_of, progs = programme_map()
