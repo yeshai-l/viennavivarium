@@ -14,7 +14,8 @@ Two checks, each against a manifest committed next to this file:
 Pages are hashed from a LIGHT build (no FULL_PDFS, no make_pdfs.py) rendered with the pinned
 pandoc below, so it comes out the same locally and in CI. Different pandoc versions render the
 translations differently (math, roman-numeral dates, quotes), which is why the version is pinned
-here and in .github/workflows/deploy.yml. The build date is normalised.
+here and in .github/workflows/deploy.yml. The build date is fixed (SOURCE_DATE_EPOCH, see
+BUILD_EPOCH below) and only that date is normalised, so real dates in page text are hashed as text.
 
 Commands (check and approve first make a clean light build in vivarium_site/; needs openpyxl)
   check             verify both manifests; exit 1 on any change
@@ -109,6 +110,7 @@ def light_build(root):
     """Clean light build of the checkout at ROOT into ROOT/vivarium_site with the pinned pandoc."""
     env = dict(os.environ)
     env.pop("FULL_PDFS", None)
+    env["SOURCE_DATE_EPOCH"] = str(BUILD_EPOCH)
     bindir = pandoc_bin_dir()
     if bindir:
         env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
@@ -190,9 +192,17 @@ class _Text(html.parser.HTMLParser):
             self.out.append(data if self.pre else data.replace("\n", " "))
 
 
-def _build_dates():
-    """The dates gen_site.py stamps into the build (SNAPSHOT_DATE and the downloads' 'built'),
-    for today and yesterday in case a build crosses midnight."""
+# The guard's builds stamp this date (SNAPSHOT_DATE and the datasets' 'built') instead of today's:
+# 9 September 2099, a date no page will mention. Only it is normalised, so a real date in page text
+# (e.g. the privacy notice's "Last updated") is part of the hash like any other text.
+BUILD_EPOCH = 4092595200
+BUILD_DATES = [time.strftime("%d %B %Y", time.gmtime(BUILD_EPOCH)).lstrip("0"),
+               time.strftime("%Y-%m-%d", time.gmtime(BUILD_EPOCH))]
+
+
+def _today_dates():
+    """Today's and yesterday's dates: what a ref from before BUILD_EPOCH stamps. Used only to keep
+    those stamps out of diff-ref output, never for the hashes."""
     out = []
     for t in (time.time(), time.time() - 86400):
         lt = time.localtime(t)
@@ -200,23 +210,20 @@ def _build_dates():
     return out
 
 
-DATES = _build_dates()
-
-
-def normalise(text):
-    for d in DATES:
+def normalise(text, dates=BUILD_DATES):
+    for d in dates:
         text = text.replace(d, "<BUILD_DATE>")
     return text
 
 
-def page_text(path):
+def page_text(path, dates=BUILD_DATES):
     raw = open(path, encoding="utf-8", errors="replace").read()
     if path.endswith(".html"):
         p = _Text()
         p.feed(raw)
         lines = (" ".join(line.split()) for line in "".join(p.out).split("\n"))
         raw = "\n".join(line for line in lines if line)
-    return normalise(raw)
+    return normalise(raw, dates)
 
 
 def site_files(site):
@@ -335,10 +342,11 @@ def readable(body):
 
 def diff_sites(base, head, limit_groups=60, limit_lines=80):
     b, h = set(site_files(base)), set(site_files(head))
+    loose = BUILD_DATES + _today_dates()   # base may predate BUILD_EPOCH
     groups = {}
     for rel in sorted(b | h):
-        a = page_text(os.path.join(base, rel)).split("\n") if rel in b else []
-        c = page_text(os.path.join(head, rel)).split("\n") if rel in h else []
+        a = page_text(os.path.join(base, rel), loose).split("\n") if rel in b else []
+        c = page_text(os.path.join(head, rel), loose).split("\n") if rel in h else []
         if a == c:
             continue
         body = tuple(l for l in difflib.unified_diff(a, c, lineterm="", n=1) if not l.startswith(("---", "+++")))
