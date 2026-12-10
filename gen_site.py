@@ -303,6 +303,18 @@ top of this page.</p>
 
 MIXPANEL_TOKEN = ""                      # TODO(client): QED's Mixpanel project token
 MIXPANEL_HOST = "https://api-eu.mixpanel.com"   # use https://api.mixpanel.com if QED's project is US-resident
+# Google Tag Manager container (from the client's SEO contact, Dec 10). Off while GTM_ID is empty.
+# Switched on Dec 10 by Yeshai so the SEO contact can test and add tags. OPEN: PRIVACY_HTML still says
+# the site sets no cookies and loads no third-party scripts; update it (and decide on a consent banner)
+# once the container's tags are known.
+GTM_ID = "GTM-W6GRR2DH"
+def gtm_tag():
+    if not GTM_ID:
+        return ""
+    return ('<script async src="https://www.googletagmanager.com/gtm.js?id=%s"></script>'
+            "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+            "gtag('js',new Date());</script>\n" % GTM_ID)
+
 def qed_tracker():
     if not MIXPANEL_TOKEN:
         return ""
@@ -365,7 +377,7 @@ def page(path, title, active, body, prefix="", head="", foot="", desc=None):
     foot = re.sub(r'src="((?:\.\./)?(?:assets|data)/[^"?]+\.js)"', r'src="\1?v=' + BUILD_ID + '"', foot)
     url = SITE_URL + path
     doc = f"""<!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{gtm_tag()}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(ttl)} · Vienna Vivarium in English</title>
 <meta name="description" content="{d}">
 <link rel="canonical" href="{url}">
