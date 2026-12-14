@@ -166,6 +166,15 @@ CONTACT_EMAIL = "eran.witz@gmail.com"
 SITE_DESC = ("The Biologische Versuchsanstalt (Vienna 'Vivarium') corpus in English: 175 papers from the "
              "institute's zoological department (1904–1930) with full translations, the German originals, "
              "and every paper read against today's science.")
+# Link previews (Open Graph / X cards), Dec 14, at the client's request. OG_DESC is the preview text for
+# pages without their own description (pages with one keep it). og.jpg (1200x630, repo root; a 155 KB
+# JPEG of the client's og.png, as WhatsApp drops preview images over ~300 KB) is copied to the site root.
+OG_SITE_NAME = "Vienna Vivarium in English"
+OG_DESC = ("175 papers from Vienna's Biologische Versuchsanstalt (1904–1930), in English: full translations "
+           "with the original plates, the German originals, and where each paper stands in today's science.")
+OG_IMAGE = SITE_URL + "og.jpg"
+OG_IMAGE_ALT = ("Plate XIV from the Archiv für Entwicklungsmechanik, vol. XXXVI: fire salamanders "
+                "with different patterns of yellow markings")
 FAVICON = ("data:image/svg+xml," + "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E"
            "%3Crect width='64' height='64' rx='12' fill='%2333485c'/%3E"
            "%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' font-weight='bold' "
@@ -377,6 +386,8 @@ def page(path, title, active, body, prefix="", head="", foot="", desc=None):
         for href, h in NAV)
     ttl = _title_trim(title)
     d = html.escape((desc or SITE_DESC).strip())
+    og_t = html.escape(OG_SITE_NAME if path == "index.html" else ttl)
+    og_d = html.escape((desc or OG_DESC).strip())
     # version every site script the same way as the stylesheet, so CSS and JS never mismatch after a deploy
     foot = re.sub(r'src="((?:\.\./)?(?:assets|data)/[^"?]+\.js)"', r'src="\1?v=' + BUILD_ID + '"', foot)
     url = SITE_URL + path
@@ -385,9 +396,10 @@ def page(path, title, active, body, prefix="", head="", foot="", desc=None):
 <title>{html.escape(ttl)} · Vienna Vivarium in English</title>
 <meta name="description" content="{d}">
 <link rel="canonical" href="{url}">
-<meta property="og:type" content="website"><meta property="og:site_name" content="Vienna Vivarium in English">
-<meta property="og:title" content="{html.escape(ttl)}"><meta property="og:description" content="{d}"><meta property="og:url" content="{url}">
-<meta name="twitter:card" content="summary">
+<meta property="og:type" content="website"><meta property="og:site_name" content="{html.escape(OG_SITE_NAME)}">
+<meta property="og:title" content="{og_t}"><meta property="og:description" content="{og_d}"><meta property="og:url" content="{url}">
+<meta property="og:image" content="{OG_IMAGE}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{html.escape(OG_IMAGE_ALT)}">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="{FAVICON}">
 <link rel="stylesheet" href="{prefix}assets/style.css?v={BUILD_ID}">{head}
 </head><body>
@@ -3288,6 +3300,7 @@ def main():
     write_css(); write_js()
     open(os.path.join(DATA, "site.js"), "w").write("window.SITE=" + json.dumps({"fullPdfs": FULL}) + ";")
     open(os.path.join(SITE, ".nojekyll"), "w").write("")
+    shutil.copyfile(os.path.join(ROOT, "og.jpg"), os.path.join(SITE, "og.jpg"))
     gen_index(); gen_catalog(); gen_translations(); gen_legacy(); gen_analytics(); gen_about(); gen_privacy(); gen_reader(); gen_contribute(); gen_download(*gen_data_downloads())
     gen_citations(); gen_methodology(); gen_discover(); gen_dossier(); gen_authors(); gen_reading_pages(); copy_assets()
     gen_tour()  # after copy_assets: it thumbnails figures/portraits that copy_assets puts in place
